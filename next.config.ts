@@ -1,22 +1,12 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
+const config: NextConfig = {
+  poweredByHeader: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
-  },
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+    formats: ["image/avif", "image/webp"],
+    qualities: [75, 88],
+    unoptimized: false,
   },
 };
 
-export default nextConfig;
+export default config;

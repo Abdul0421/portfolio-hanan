@@ -1,0 +1,27 @@
+import { redirect } from "next/navigation";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { getAdminSession } from "@/lib/auth";
+import { getPortfolioState } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminDashboardPage() {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
+  const state = await getPortfolioState();
+  const projects = [...state.projects].sort((a, b) => a.order - b.order);
+  const certificates = [...state.certificates].sort((a, b) => a.order - b.order);
+
+  return (
+    <AdminDashboard
+      adminEmail={session.email}
+      initialProjects={projects}
+      initialProfile={state.profile}
+      initialCertificates={certificates}
+      initialMessages={state.messages}
+    />
+  );
+}

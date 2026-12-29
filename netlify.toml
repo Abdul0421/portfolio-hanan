@@ -1,12 +1,10 @@
-# Netlify Configuration for Next.js 16 (App Router)
+# Netlify Configuration for Next.js 16 (App Router + Netlify Blobs)
 [build]
   command = "npm run build"
   publish = ".next"
 
 [build.environment]
-  NODE_VERSION = "20"
-  NPM_FLAGS = "--legacy-peer-deps"
+  NODE_VERSION = "22"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
-

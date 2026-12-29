@@ -1,0 +1,95 @@
+import type { IconName } from "./icons";
+
+export const nav = [
+  { id: "about", label: "About" },
+  { id: "skills", label: "Skills" },
+  { id: "work", label: "Work" },
+  { id: "journey", label: "Journey" },
+] as const;
+
+export const facts = [
+  { label: "Studied", value: "Industrial Engineering, Telkom University Purwokerto (GPA 3.65)" },
+  { label: "Internships", value: "PT Sinar Tambang Arthalestari (Safety) & PT KAI Daop 5 (Maintenance)" },
+  { label: "Recognition", value: "1st Place, Industrial National Paper Competition (INPC) 2026" },
+] as const;
+
+export type SkillGroup = {
+  title: string;
+  line: string;
+  sheet: "page" | "api" | "data" | "all";
+  tools: IconName[];
+  also: string;
+  seen: string[];
+};
+
+export const skills: SkillGroup[] = [
+  {
+    title: "Information Systems & Web",
+    line: "Interfaces, dashboards, and full-stack software people actually use.",
+    sheet: "page",
+    tools: ["nextjs", "react", "typescript", "laravel", "database", "tailwind", "gsap"],
+    also: "Full-Stack Web Development, REST APIs, MySQL, PostgreSQL, responsive systems, Git & GitHub",
+    seen: ["visionsafe", "avis-arm", "prodsens"],
+  },
+  {
+    title: "AI Engineering & IoT",
+    line: "Computer vision, sensor telemetry, and automated agents on real workflows.",
+    sheet: "api",
+    tools: ["python", "vision", "ai", "iot"],
+    also: "YOLOv8 object detection, OpenCV, Face Recognition, Machine Learning, AI Agents, AI Automation, ESP32 sensor fusion",
+    seen: ["prodsens", "visionsafe", "nexthread"],
+  },
+  {
+    title: "Industrial Engineering & HSE",
+    line: "The plant-floor logic behind safer, faster, measurable operations.",
+    sheet: "data",
+    tools: ["factory", "safety", "ergo"],
+    also: "OEE & Stoppage Analysis, Value Stream Mapping (VSM), Pareto & Fishbone Root Cause Analysis, K3 / HIRADC, workplace & design ergonomics, manufacturing processes, hardware prototyping, scientific paper writing",
+    seen: ["prodsens", "depo-sarana-kai", "visionsafe"],
+  },
+  {
+    title: "Design, 3D & Media Production",
+    line: "Communicating complex engineering ideas clearly across visuals, 3D, and live broadcast.",
+    sheet: "all",
+    tools: ["figma", "canva", "blender", "video", "obs", "git", "github"],
+    also: "UI/UX design (Figma, FigCraft, Canva), 3D modeling (Blender), video editing (CapCut, Remotion), videography & camera operation, OBS Studio live streaming, public speaking",
+    seen: [],
+  },
+];
+
+export const journeySheets = [
+  {
+    kind: "University Degree",
+    title: "Industrial Engineering",
+    from: "School of Industrial Engineering, Telkom University Purwokerto (GPA 3.65)",
+    when: "2024 to 2028 (Expected)",
+    parts: [
+      { label: "S1 Teknik Industri · 4 years", count: 4 },
+      { label: "SMA N 1 Baturraden (2021-2024)", count: 3 },
+    ],
+    points: [
+      "Head of Media & Information, HMTI Telkom University Purwokerto (2026/2027; previously Staff 2025/2026).",
+      "Technical Support Staff, Satria Muda Telkom University (2026), handling OBS Studio live streaming and production.",
+      "1st Place, Industrial National Paper Competition (INPC) 2026 with ProdSens.",
+    ],
+  },
+  {
+    kind: "Industry Internships",
+    title: "Safety & Maintenance",
+    from: "PT Sinar Tambang Arthalestari (Semen Bima) & PT Kereta Api Indonesia (Persero) Daop 5 Purwokerto",
+    when: "June to September 2026",
+    parts: [
+      { label: "PT KAI Depo Sarana (Jun-Jul)", count: 2 },
+      { label: "Semen Bima Safety (Aug-Sep)", count: 2 },
+    ],
+    points: [
+      "Safety Division Intern at PT Sinar Tambang Arthalestari (10 Aug to 17 Sep 2026): built SafetyWatch (YOLO + CCTV PPE monitoring) and cut patrol lead time from 2,160s to 260s via VSM.",
+      "Maintenance & Operations Intern at UPT Depo Sarana Kereta PT KAI Daop 5 Purwokerto (29 Jun to 31 Jul 2026): analyzed train downtime from undercarriage faults using Pareto and Fishbone methods.",
+    ],
+  },
+] as const;
+
+export const siteUrl = new URL(
+  process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.URL ? process.env.URL : "https://portofolio-hanan.netlify.app"),
+);
