@@ -9,25 +9,81 @@ const STATE_KEY = "state-v2";
 const DATA_DIR = path.join(process.cwd(), "data");
 const LOCAL_FILE = path.join(DATA_DIR, "portfolio-v2.json");
 
-function isNetlifyRuntime(): boolean {
-  return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT || process.env.SITE_ID);
+type BlobsContextShape = {
+  edgeURL?: string;
+  uncachedEdgeURL?: string;
+  apiURL?: string;
+  siteID?: string;
+  token?: string;
+};
+
+function decodeBlobsContext(): BlobsContextShape | null {
+  const raw =
+    (globalThis as { netlifyBlobsContext?: string }).netlifyBlobsContext ||
+    process.env.NETLIFY_BLOBS_CONTEXT;
+  if (!raw) return null;
+  try {
+    return JSON.parse(Buffer.from(raw, "base64").toString("utf-8")) as BlobsContextShape;
+  } catch {
+    return null;
+  }
+}
+
+export function hasNetlifyBlobsRuntime(): boolean {
+  const ctx = decodeBlobsContext();
+  return Boolean(ctx && ctx.siteID && ctx.token);
+}
+
+/**
+ * Custom fetch passed to @netlify/blobs so Next.js 16's patched global fetch
+ * never caches Blobs API calls or stalls past 4.5s inside serverless functions.
+ */
+const blobsFetch: typeof fetch = async (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const res = await globalThis.fetch(input, {
+      ...init,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (res.status >= 400 && res.status !== 404) {
+      console.warn(`[blobs] ${init?.method ?? "GET"} -> HTTP ${res.status}`);
+    }
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+function openBlobsStore() {
+  const ctx = decodeBlobsContext();
+  const canStrong = Boolean(ctx?.uncachedEdgeURL || !ctx?.edgeURL);
+  return getStore({
+    name: STORE_NAME,
+    consistency: canStrong ? "strong" : "eventual",
+    fetch: blobsFetch,
+  });
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
 }
 
 function cloneSeed(): PortfolioState {
   return structuredClone(initialPortfolioState);
-}
-
-async function readLocalState(): Promise<PortfolioState> {
-  try {
-    if (fs.existsSync(LOCAL_FILE)) {
-      const raw = fs.readFileSync(LOCAL_FILE, "utf-8");
-      const parsed = JSON.parse(raw) as Partial<PortfolioState>;
-      return mergeWithDefaults(parsed);
-    }
-  } catch {
-    // fallback to seed
-  }
-  return cloneSeed();
 }
 
 function mergeWithDefaults(parsed: Partial<PortfolioState>): PortfolioState {
@@ -41,34 +97,88 @@ function mergeWithDefaults(parsed: Partial<PortfolioState>): PortfolioState {
   };
 }
 
-export async function getPortfolioState(): Promise<PortfolioState> {
-  if (isNetlifyRuntime()) {
+function readLocalState(): PortfolioState {
+  try {
+    if (fs.existsSync(LOCAL_FILE)) {
+      const raw = fs.readFileSync(LOCAL_FILE, "utf-8");
+      const parsed = JSON.parse(raw) as Partial<PortfolioState>;
+      return mergeWithDefaults(parsed);
+    }
+  } catch {
+    // fallback to seed
+  }
+  return cloneSeed();
+}
+
+// Short in-memory deduplication & TTL cache for concurrent SSR/API calls on the same Lambda instance
+let memCache: { state: PortfolioState; expiresAt: number; source: "blobs" | "local" | "seed" } | null = null;
+let inFlightRead: Promise<{ state: PortfolioState; source: "blobs" | "local" | "seed" }> | null = null;
+
+async function loadStateUncached(): Promise<{ state: PortfolioState; source: "blobs" | "local" | "seed" }> {
+  if (hasNetlifyBlobsRuntime()) {
     try {
-      const store = getStore({ name: STORE_NAME, consistency: "strong" });
-      const data = await store.get(STATE_KEY, { type: "json" });
+      const store = openBlobsStore();
+      const data = await withTimeout(store.get(STATE_KEY, { type: "json" }), 5000, "blobs.get");
       if (data && typeof data === "object") {
-        return mergeWithDefaults(data as Partial<PortfolioState>);
+        return { state: mergeWithDefaults(data as Partial<PortfolioState>), source: "blobs" };
       }
-      const seeded = cloneSeed();
-      await store.setJSON(STATE_KEY, seeded);
-      return seeded;
+      return { state: cloneSeed(), source: "seed" };
     } catch (err) {
-      console.warn("Netlify Blobs read fallback to local/seed:", err);
+      console.warn("[store] Netlify Blobs read fallback to seed:", err instanceof Error ? err.message : err);
+      return { state: cloneSeed(), source: "seed" };
     }
   }
-  return readLocalState();
+  const hasFile = fs.existsSync(LOCAL_FILE);
+  return { state: readLocalState(), source: hasFile ? "local" : "seed" };
+}
+
+export async function getPortfolioStateWithMeta(): Promise<{
+  state: PortfolioState;
+  source: "blobs" | "local" | "seed";
+  blobsContext: boolean;
+  hasEdgeUrl: boolean;
+  hasUncachedEdgeUrl: boolean;
+}> {
+  const ctx = decodeBlobsContext();
+  if (memCache && Date.now() < memCache.expiresAt) {
+    return {
+      state: structuredClone(memCache.state),
+      source: memCache.source,
+      blobsContext: hasNetlifyBlobsRuntime(),
+      hasEdgeUrl: Boolean(ctx?.edgeURL),
+      hasUncachedEdgeUrl: Boolean(ctx?.uncachedEdgeURL),
+    };
+  }
+  if (!inFlightRead) {
+    inFlightRead = loadStateUncached().finally(() => {
+      inFlightRead = null;
+    });
+  }
+  const loaded = await inFlightRead;
+  memCache = { state: loaded.state, source: loaded.source, expiresAt: Date.now() + 8000 };
+  return {
+    state: structuredClone(loaded.state),
+    source: loaded.source,
+    blobsContext: hasNetlifyBlobsRuntime(),
+    hasEdgeUrl: Boolean(ctx?.edgeURL),
+    hasUncachedEdgeUrl: Boolean(ctx?.uncachedEdgeURL),
+  };
+}
+
+export async function getPortfolioState(): Promise<PortfolioState> {
+  const { state } = await getPortfolioStateWithMeta();
+  return state;
 }
 
 export async function savePortfolioState(state: PortfolioState): Promise<void> {
-  if (isNetlifyRuntime()) {
-    try {
-      const store = getStore({ name: STORE_NAME, consistency: "strong" });
-      await store.setJSON(STATE_KEY, state);
-      return;
-    } catch (err) {
-      console.warn("Netlify Blobs write fallback:", err);
-    }
+  memCache = { state: structuredClone(state), source: hasNetlifyBlobsRuntime() ? "blobs" : "local", expiresAt: Date.now() + 8000 };
+
+  if (hasNetlifyBlobsRuntime()) {
+    const store = openBlobsStore();
+    await withTimeout(store.setJSON(STATE_KEY, state), 8000, "blobs.setJSON");
+    return;
   }
+
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -83,11 +193,15 @@ export async function saveUploadedBinary(
   buffer: Buffer,
   contentType: string,
 ): Promise<string> {
-  if (isNetlifyRuntime()) {
-    const store = getStore({ name: STORE_NAME, consistency: "strong" });
+  if (hasNetlifyBlobsRuntime()) {
+    const store = openBlobsStore();
     const key = `uploads/${filename}`;
     const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
-    await store.set(key, arrayBuffer, { metadata: { contentType, originalName: filename } });
+    await withTimeout(
+      store.set(key, arrayBuffer, { metadata: { contentType, originalName: filename } }),
+      10000,
+      "blobs.set",
+    );
     return `/api/media/${filename}`;
   }
   const uploadDir = path.join(process.cwd(), "public", "uploads");
@@ -100,10 +214,14 @@ export async function saveUploadedBinary(
 
 export async function readUploadedBinary(filename: string): Promise<{ data: ArrayBuffer; contentType: string } | null> {
   const safeName = path.basename(filename);
-  if (isNetlifyRuntime()) {
+  if (hasNetlifyBlobsRuntime()) {
     try {
-      const store = getStore({ name: STORE_NAME, consistency: "strong" });
-      const entry = await store.getWithMetadata(`uploads/${safeName}`, { type: "arrayBuffer" });
+      const store = openBlobsStore();
+      const entry = await withTimeout(
+        store.getWithMetadata(`uploads/${safeName}`, { type: "arrayBuffer" }),
+        6000,
+        "blobs.getWithMetadata",
+      );
       if (!entry) return null;
       const contentType = String(entry.metadata?.contentType || "application/octet-stream");
       return { data: entry.data as ArrayBuffer, contentType };

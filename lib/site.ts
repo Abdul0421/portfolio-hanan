@@ -90,6 +90,5 @@ export const journeySheets = [
 ] as const;
 
 export const siteUrl = new URL(
-  process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.URL ? process.env.URL : "https://portofolio-hanan.netlify.app"),
+  process.env.URL || "https://portofolio-hanan.netlify.app",
 );

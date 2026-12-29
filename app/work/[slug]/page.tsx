@@ -14,6 +14,11 @@ type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = true;
 export const revalidate = 60;
 
+export async function generateStaticParams() {
+  const projects = await getPublishedProjects();
+  return projects.map((p) => ({ slug: p.slug }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProjectBySlug((await params).slug);
   if (!p) return {};
