@@ -10,11 +10,11 @@ const FRAG = `
 in vec2 uv;out vec4 o;uniform sampler2D ph,ma,mk;uniform float W,g;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec2 u=uv;float N=n(u*9.)*.55+n(u*21.)*.3+n(u*47.)*.15,r=distance((u-vec2(.498,.77))*vec2(1.094,1.),vec2(0.));
-float a=W*1.35-r-N*.3,m=texture(mk,u).r,b=m-.4-(N-.5)*.5,on=step(.001,W)*step(W,.999);
-float M=max(1.-smoothstep(0.,.018,a),smoothstep(0.,.06,b));vec4 P=texture(ph,u),K=texture(ma,u);K.rgb*=1.+g*.12;
-vec4 c=mix(P,K,M);float e=exp(-abs(a)*46.)*on+exp(-abs(b)*17.)*smoothstep(.04,.3,m);
-c.rgb+=vec3(.55,.33,1.)*e*c.a*.95+vec3(.35,.3,.4)*pow(e,4.)*c.a;o=c;}`;
+void main(){vec2 u=uv;float N=n(u*9.)*.55+n(u*21.)*.3+n(u*47.)*.15,r=distance((u-vec2(.498,.75))*vec2(1.094,1.),vec2(0.));
+float a=W*1.38-r-N*.3,m=texture(mk,u).r,b=m-.38-(N-.5)*.52,on=step(.001,W)*step(W,.999);
+float M=max(1.-smoothstep(0.,.022,a),smoothstep(0.,.065,b));vec4 P=texture(ph,u),K=texture(ma,u);K.rgb*=1.+g*.16;
+vec4 c=mix(P,K,M);float e=exp(-abs(a)*38.)*on+exp(-abs(b)*15.)*smoothstep(.03,.26,m);
+c.rgb+=vec3(.62,.36,1.)*e*c.a*1.15+vec3(.45,.36,.55)*pow(e,3.5)*c.a;o=c;}`;
 
 const MW = 250;
 const MH = 228;
@@ -57,8 +57,8 @@ export async function createPortrait(canvas: HTMLCanvasElement, photo: string, m
   gl.uniform1i(u.ma, 1);
   gl.uniform1i(u.mk, 2);
 
-  let burn = 1;
-  let glow = 0;
+  let burn = document.documentElement.dataset.intro ? 0 : 1;
+  let glow = document.documentElement.dataset.intro ? 1 : 0;
   const draw = () => {
     gl.uniform1f(u.W, burn);
     gl.uniform1f(u.g, glow);
@@ -80,7 +80,7 @@ export async function createPortrait(canvas: HTMLCanvasElement, photo: string, m
   let ly = 0;
   const loop = () => {
     raf = 0;
-    mx.fillStyle = "rgba(0,0,0,.045)";
+    mx.fillStyle = "rgba(0,0,0,.035)";
     mx.fillRect(0, 0, MW, MH);
     if (--left > 0) raf = requestAnimationFrame(loop);
     else {
@@ -91,11 +91,12 @@ export async function createPortrait(canvas: HTMLCanvasElement, photo: string, m
     draw();
   };
   const dab = (x: number, y: number) => {
-    const g = mx.createRadialGradient(x, y, 0, x, y, 34);
-    g.addColorStop(0, "rgba(255,255,255,.55)");
+    const g = mx.createRadialGradient(x, y, 0, x, y, 44);
+    g.addColorStop(0, "rgba(255,255,255,.68)");
+    g.addColorStop(0.65, "rgba(255,255,255,.28)");
     g.addColorStop(1, "rgba(255,255,255,0)");
     mx.fillStyle = g;
-    mx.fillRect(x - 34, y - 34, 68, 68);
+    mx.fillRect(x - 44, y - 44, 88, 88);
   };
   const move = (e: PointerEvent) => {
     if (burn < 1) return;
@@ -114,7 +115,7 @@ export async function createPortrait(canvas: HTMLCanvasElement, photo: string, m
     for (let i = 1; i <= steps; i++) dab(lx + ((x - lx) * i) / steps, ly + ((y - ly) * i) / steps);
     lx = x;
     ly = y;
-    left = 110;
+    left = 145;
     raf ||= requestAnimationFrame(loop);
   };
   addEventListener("pointermove", move, { passive: true });

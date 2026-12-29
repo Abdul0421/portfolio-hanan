@@ -8,8 +8,7 @@ export type Point = [number, number];
 
 export const F_SHAPE: Point[] = [
   [0, 0],
-  [0, 15],
-  [3, 18],
+  [0, 18],
   [17, 18],
   [17, 14],
   [4, 14],

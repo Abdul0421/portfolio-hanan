@@ -121,13 +121,13 @@ float back(float x){float y=x-1.;return 1.+2.15*y*y*y+1.15*y*y;}
 void main(){
   float a=B.z*1.5707963,c=cos(a),s=sin(a);mat2 R=mat2(c,s,-s,c);
   vec3 p=vec3(R*pos.xy,pos.z);n=vec3(R*nor.xy,nor.z);
-  float on=A.z,start=.24+1.42*clamp((A.x+5.13)/10.26,0.,1.)+B.y*.17+(A.y+2.4)*.018,m=clamp((t-start)/.62,0.,1.);
-  float up=smoothstep(0.,.8,m);
-  float idle=.085*sin(A.x*1.05+t*2.3)*sin(A.y*1.25-t*1.7)*(1.-smoothstep(1.6,2.3,t));
-  float push=.15*exp(-pow((t-start-.14)*5.,2.))*exp(-A.w*1.5);
+  float on=A.z,start=.22+1.75*clamp((A.x+5.13)/10.26,0.,1.)+B.y*.16+(A.y+2.4)*.016,m=clamp((t-start)/.58,0.,1.);
+  float up=smoothstep(0.,.82,m);
+  float idle=.085*sin(A.x*1.05+t*2.3)*sin(A.y*1.25-t*1.7)*(1.-smoothstep(1.9,2.7,t));
+  float push=.18*exp(-pow((t-start-.14)*5.,2.))*exp(-A.w*1.5);
   float z=(B.x-.5)*.05*(1.-on*up)+idle*(1.-on*up)+push*(1.-on);
   z=mix(z,${RISE.toFixed(2)},on*(m>0.?back(m):0.));
-  float go=${OPEN.toFixed(2)}+length(A.xy)/far_*.66+B.y*.12,f=clamp((t-go)/.58,0.,1.),ready=smoothstep(go-.2,go,t);
+  float go=${OPEN.toFixed(2)}+length(A.xy)/far_*.62+B.y*.10,f=clamp((t-go)/.54,0.,1.),ready=smoothstep(go-.2,go,t);
   z+=-.32*ready*on+.08*ready*(1.-on)-f*f*9.;
   float size=1.-smoothstep(.3,1.,f);
   if(kind>.5)size=1.-smoothstep(0.,.3,f);
@@ -162,13 +162,13 @@ void main(){
   float hole=smoothstep(.9,0.,q.z)*.75+.25;
   float deep=mix(1.,hole*hole,1.-top);if(n.z>.3&&n.z<.9)deep=mix(.8,1.,up);
   float env=studio(R,wp);
-  vec3 wall=vec3(.017,.0165,.0225)*(.55+lit*1.5)+vec3(.105,.103,.125)*env*(.30+.7*sh)*(1.+fr*3.);
-  vec3 bright=vec3(.50,.495,.55)*(.10+lit*.50)+vec3(.66,.65,.71)*env*(.5+.5*sh)*(1.-.10*clamp(.4-wp.y*.3,0.,1.));
-  vec3 c=mix(wall*(1.-.45*k.y),bright,up)*deep;
-  vec3 violet=vec3(.30,.10,1.);
-  c+=violet*(1.-up)*top*k.y*k.y*.045;
-  c+=violet*up*(1.-top)*exp(-max(wp.z,0.)*5.2)*.20;
-  c+=vec3(.42,.32,.90)*k.w*mix(.012,.05,up);
+  vec3 wall=vec3(.022,.021,.031)*(.6+lit*1.55)+vec3(.125,.122,.155)*env*(.32+.68*sh)*(1.+fr*3.1);
+  vec3 bright=vec3(.66,.655,.74)*(.22+lit*.58)+vec3(.82,.81,.89)*env*(.55+.45*sh)*(1.-.08*clamp(.4-wp.y*.3,0.,1.));
+  vec3 c=mix(wall*(1.-.42*k.y),bright,up)*deep;
+  vec3 violet=vec3(.38,.16,1.);
+  c+=violet*(1.-up)*top*k.y*k.y*.12;
+  c+=violet*up*(1.-top)*exp(-max(wp.z,0.)*2.6)*.62;
+  c+=vec3(.48,.34,.98)*k.w*mix(.018,.075,up);
   if(k.z>.5)c=vec3(.0035,.003,.0055)+violet*k.y*.05;
   c*=fade;
   c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
@@ -292,7 +292,7 @@ export function createScene(canvas: HTMLCanvasElement, sky: readonly number[] = 
     canvas.width = W;
     canvas.height = Hh;
     aspect = w / h;
-    halfH = Math.max(9.4, 12.6 / aspect) / 2;
+    halfH = Math.max(8.2, 11.4 / aspect) / 2;
     const { squares, halves, radius } = wall(...reach(halfH, aspect));
     far = radius;
     arrays.splice(0).forEach((a) => gl.deleteVertexArray(a));
@@ -344,7 +344,7 @@ export function createScene(canvas: HTMLCanvasElement, sky: readonly number[] = 
       gl.uniform1i(u.map, 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, shadow);
-      gl.uniform1f(u.sweep, -24 + 60 * smooth(span(t, 1.75, 1.5)));
+      gl.uniform1f(u.sweep, -24 + 62 * smooth(span(t, 2.05, 1.4)));
       gl.uniform1f(u.fade, smooth(span(t, 0, 0.45)));
       run(u, times(lens(halfH, aspect, DIST, 20, 70), look(eye, [0, 0, 0.3])), t);
     },

@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#e9e7f1" };
 
-const introGate = `try{var d=document.documentElement;try{if(localStorage.getItem("ah-theme")==="dark")d.dataset.theme="dark"}catch(e){}var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!calm)d.dataset.motion="full";if(location.pathname==="/"&&!location.hash&&!sessionStorage.getItem("ah-intro")&&(!calm||matchMedia("(pointer: coarse)").matches)){d.dataset.intro="play";setTimeout(function(){if(!window.ahIntro)delete d.dataset.intro},7000)}}catch(e){}`;
+const introGate = `try{var d=document.documentElement;try{if(localStorage.getItem("ah-theme")==="dark")d.dataset.theme="dark"}catch(e){}var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!calm)d.dataset.motion="full";if(location.pathname==="/"&&!location.hash&&!calm){d.dataset.intro="play";setTimeout(function(){if(!window.ahIntro)delete d.dataset.intro},8000)}}catch(e){}`;
 
 export default async function RootLayout({
   children,

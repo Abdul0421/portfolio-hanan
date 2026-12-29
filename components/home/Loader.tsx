@@ -44,37 +44,46 @@ export function Loader() {
       stage.set(END);
       setDone(true);
     };
-    const skip = (e: Event) => {
-      if (e instanceof KeyboardEvent && ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+
+    const skip = () => {
       const now = performance.now();
-      if (now - touched < 350) return;
+      if (now - touched < 300) return;
       touched = now;
       if (t >= OPEN || !ready) finish();
       else {
         t = OPEN;
-        speed = 2.4;
+        speed = 2.0;
       }
     };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        skip();
+      }
+    };
+
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
-      if (wall && ++frames > 4 && dt < 1) slow += dt > 0.09 ? 1 : dt > 0.05 ? 0.4 : -0.25;
-      if ((slow = Math.max(0, slow)) > 7) {
-        if (!touch) return finish();
+      // Allow hydration warmup frames before evaluating GPU frame pacing
+      if (wall && ++frames > 16 && dt < 1) {
+        slow += dt > 0.11 ? 1 : dt > 0.065 ? 0.35 : -0.3;
+      }
+      if ((slow = Math.max(0, slow)) > 16) {
         if (!eased) {
           eased = true;
           slow = 0;
           frames = 0;
           scene!.ease();
-        } else if (ready && t >= 2.5) {
+        } else if (ready && t >= 2.8) {
           wall = false;
           slow = 0;
           t = Math.max(t, OPEN);
           canvas.current!.dataset.off = "true";
         }
       }
-      t += Math.min(dt, touch ? 1 / 8 : 1 / 20) * speed;
+      t += Math.min(dt, touch ? 1 / 8 : 1 / 18) * speed;
       if (!ready) t = Math.min(t, OPEN - 0.1);
       if (t >= END) return finish();
       if (wall) scene!.draw(t);
@@ -85,11 +94,7 @@ export function Loader() {
       }
     };
 
-    const events = ["wheel", "touchmove", "keydown", "click"] as const;
-    events.forEach((n) => addEventListener(n, skip, { passive: true }));
-    try {
-      sessionStorage.setItem("ah-intro", "1");
-    } catch {}
+    addEventListener("keydown", onKey, { passive: true });
     try {
       scene = createScene(canvas.current!, currentTheme() === "dark" ? [0.16, 0.125, 0.29] : undefined);
     } catch (e) {
@@ -105,7 +110,7 @@ export function Loader() {
       raf = requestAnimationFrame(tick);
     };
     if (scene) begin();
-    else if (touch)
+    else
       flatWall(canvas.current!)
         .catch(() => null)
         .then((flat) => {
@@ -114,12 +119,11 @@ export function Loader() {
           if (flat) begin();
           else finish();
         });
-    else queueMicrotask(finish);
 
     return () => {
       over = true;
       cancelAnimationFrame(raf);
-      events.forEach((n) => removeEventListener(n, skip));
+      removeEventListener("keydown", onKey);
       scene?.dispose();
     };
   }, []);
@@ -128,7 +132,13 @@ export function Loader() {
   return (
     <div ref={root} className={s.loader}>
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      <button type="button" className={s.skip}>
+      <button
+        type="button"
+        className={s.skip}
+        onClick={() => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        }}
+      >
         Skip intro
       </button>
     </div>

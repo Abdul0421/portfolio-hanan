@@ -29,14 +29,17 @@ export function Hero({ profile }: { profile: ProfileData }) {
     let gone = false;
 
     const pose = (t: number) => {
-      const slide = (1 - out4(span(t, 3.85, 1.1))) * (innerWidth < innerHeight ? 105 : 64);
-      const zoom = 1.1 - 0.1 * smooth(span(t, 3.3, 1.6));
+      // Slide "Fadhilah" and "Hanan" in smoothly as the 3D FH steel wall clears away
+      const slide = (1 - out4(span(t, OPEN + 0.35, 1.05))) * (innerWidth < innerHeight ? 105 : 64);
+      const zoom = 1.1 - 0.1 * smooth(span(t, OPEN, 1.55));
       parts.first.style.transform = slide ? `translateX(${-slide}vw)` : "";
       parts.last.style.transform = slide ? `translateX(${slide}vw)` : "";
       parts.who.style.transform = zoom > 1 ? `translateX(-50%) scale(${zoom.toFixed(4)})` : "";
-      const show = clamp((t - 4.6) / 0.4);
+      const show = clamp((t - (OPEN + 1.45)) / 0.45);
       parts.rest.forEach((n) => (n.style.opacity = show < 1 ? String(show) : ""));
-      portrait?.set(span(t, 4.09, 1.05), 1 - span(t, 4.04, 0.6), t > OPEN && t < END);
+      // Hold full cybernetic android Hanan (burn = 0) for ~0.85s after wall opens,
+      // then sweep electric violet plasma burn into real human Hanan (burn 0 -> 1)
+      portrait?.set(span(t, OPEN + 0.9, 1.35), 1 - span(t, OPEN + 0.85, 0.75), t > OPEN && t < END);
     };
     createPortrait(cv, PHOTO, MACHINE, () => gone)
       .then((p) => {
