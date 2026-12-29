@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#e9e7f1" };
 
-const introGate = `try{var d=document.documentElement;try{if(localStorage.getItem("ah-theme")==="dark")d.dataset.theme="dark"}catch(e){}var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!calm)d.dataset.motion="full";if(location.pathname==="/"&&!location.hash&&!calm){d.dataset.intro="play";setTimeout(function(){if(!window.ahIntro)delete d.dataset.intro},8000)}}catch(e){}`;
+const introGate = `try{var d=document.documentElement;var th="";try{if(localStorage.getItem("ah-theme")==="dark"){d.dataset.theme="dark";th="dark"}}catch(e){}var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!calm)d.dataset.motion="full";var play=location.pathname==="/"&&!location.hash&&!calm;window.__fhBoot={theme:th,motion:!calm,intro:play};if(play){d.dataset.intro="play";setTimeout(function(){if(!window.ahIntro){delete d.dataset.intro;if(window.__fhBoot)window.__fhBoot.intro=false}},8000)}}catch(e){}`;
 
 export default async function RootLayout({
   children,
@@ -64,7 +64,7 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: introGate }} />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <a className="btn skip" href="#main">
           Skip to content
         </a>

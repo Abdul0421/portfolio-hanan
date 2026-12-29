@@ -1,27 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { END, OPEN, stage } from "@/lib/stage";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { consumeIntro, END, OPEN, rehydrateHtmlAttrs, shouldPlayIntro, stage } from "@/lib/stage";
 import { currentTheme } from "@/lib/theme";
 import { flatWall } from "./flat";
 import { createScene, type Scene } from "./loader-scene";
 import s from "./Loader.module.css";
 
-declare global {
-  interface Window {
-    ahIntro?: boolean;
-  }
-}
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export function Loader() {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [done, setDone] = useState(false);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    rehydrateHtmlAttrs();
     const html = document.documentElement;
-    if (html.dataset.intro !== "play") return;
+    if (!shouldPlayIntro()) return;
+    // Re-assert synchronously before paint in case React root hydration recovery stripped <html> attrs
+    html.dataset.intro = "play";
     window.ahIntro = true;
+    stage.set(0);
 
     let scene: Scene | null = null;
     let raf = 0;
@@ -40,6 +40,7 @@ export function Loader() {
     const finish = () => {
       over = true;
       cancelAnimationFrame(raf);
+      consumeIntro();
       delete html.dataset.intro;
       stage.set(END);
       setDone(true);
@@ -124,6 +125,10 @@ export function Loader() {
       over = true;
       cancelAnimationFrame(raf);
       removeEventListener("keydown", onKey);
+      if (t > 0.15 || location.pathname !== "/") {
+        consumeIntro();
+        delete html.dataset.intro;
+      }
       scene?.dispose();
     };
   }, []);

@@ -1,4 +1,5 @@
 import { program, SCREEN } from "@/lib/gl";
+import { isIntroPending } from "@/lib/stage";
 import { flatPortrait } from "./flat";
 
 /**
@@ -32,7 +33,7 @@ export async function createPortrait(canvas: HTMLCanvasElement, photo: string, m
   const images = await Promise.all([load(photo), load(machine)]);
   if (cancelled()) return null;
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false });
-  if (!gl) return document.documentElement.dataset.intro ? flatPortrait(canvas, images[0], images[1]) : null;
+  if (!gl) return isIntroPending() ? flatPortrait(canvas, images[0], images[1]) : null;
   const { p, u } = program(gl, SCREEN, FRAG);
   gl.useProgram(p);
 
@@ -57,8 +58,8 @@ export async function createPortrait(canvas: HTMLCanvasElement, photo: string, m
   gl.uniform1i(u.ma, 1);
   gl.uniform1i(u.mk, 2);
 
-  let burn = document.documentElement.dataset.intro ? 0 : 1;
-  let glow = document.documentElement.dataset.intro ? 1 : 0;
+  let burn = isIntroPending() ? 0 : 1;
+  let glow = isIntroPending() ? 1 : 0;
   const draw = () => {
     gl.uniform1f(u.W, burn);
     gl.uniform1f(u.g, glow);
