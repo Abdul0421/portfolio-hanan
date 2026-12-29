@@ -16,7 +16,7 @@
 .env*.local
 
 # Local CMS state & uploads
-/data/portfolio-v2.json
+/data/portfolio-v*.json
 /public/uploads/
 
 # Debug

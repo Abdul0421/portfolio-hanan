@@ -24,19 +24,19 @@ const hubot = localFont({
 });
 
 const description =
-  "Abdul Rasyid Fadhilah Hanan, Industrial Engineering student at Telkom University Purwokerto building Information Systems, HSE (K3) monitoring, and AI Computer Vision systems.";
+  "Fadhilah Hanan (Abdul Rasyid Fadhilah Hanan), Industrial Engineering student at Telkom University Purwokerto building Information Systems, HSE (K3) monitoring, AI Computer Vision, CAD/3D, and creative media.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: {
-    default: "Abdul Rasyid Fadhilah Hanan | Industrial Engineering, HSE & AI",
-    template: "%s | Abdul Hanan",
+    default: "Fadhilah Hanan | Industrial Engineering, HSE, AI & Creative",
+    template: "%s | Fadhilah Hanan",
   },
   description,
   openGraph: {
     type: "website",
-    siteName: "Abdul Rasyid Fadhilah Hanan",
-    title: "Abdul Rasyid Fadhilah Hanan | Industrial Engineering, HSE & AI",
+    siteName: "Fadhilah Hanan",
+    title: "Fadhilah Hanan | Industrial Engineering, HSE, AI & Creative",
     description,
     url: "/",
   },

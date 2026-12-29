@@ -1,10 +1,12 @@
 import type { IconName } from "./icons";
 
 export const nav = [
-  { id: "about", label: "About" },
-  { id: "skills", label: "Skills" },
-  { id: "work", label: "Work" },
-  { id: "journey", label: "Journey" },
+  { id: "about", label: "About", href: "/#about" },
+  { id: "skills", label: "Skills", href: "/#skills" },
+  { id: "work", label: "Work", href: "/#work" },
+  { id: "gallery", label: "Karya", href: "/gallery" },
+  { id: "activities", label: "Kegiatan", href: "/activities" },
+  { id: "journey", label: "Journey", href: "/#journey" },
 ] as const;
 
 export const facts = [
@@ -29,7 +31,7 @@ export const skills: SkillGroup[] = [
     sheet: "page",
     tools: ["nextjs", "react", "typescript", "laravel", "database", "tailwind", "gsap"],
     also: "Full-Stack Web Development, REST APIs, MySQL, PostgreSQL, responsive systems, Git & GitHub",
-    seen: ["visionsafe", "avis-arm", "prodsens"],
+    seen: ["safetywatch", "dekukude-petshop", "avis-arm"],
   },
   {
     title: "AI Engineering & IoT",
@@ -37,7 +39,7 @@ export const skills: SkillGroup[] = [
     sheet: "api",
     tools: ["python", "vision", "ai", "iot"],
     also: "YOLOv8 object detection, OpenCV, Face Recognition, Machine Learning, AI Agents, AI Automation, ESP32 sensor fusion",
-    seen: ["prodsens", "visionsafe", "nexthread"],
+    seen: ["prodsens", "safetywatch", "nexthread"],
   },
   {
     title: "Industrial Engineering & HSE",

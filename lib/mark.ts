@@ -1,31 +1,23 @@
 /**
- * The AH monogram (Abdul Hanan) forged on a 38 by 18 integer grid.
+ * The FH monogram (Fadhilah Hanan) forged on a 38 by 18 integer grid.
  * Every edge is strictly horizontal, vertical, or 45 degrees so each steel block
  * in the WebGL loader is either a full square or a clean diagonal half-block.
  * Coordinate system: y points up.
  */
 export type Point = [number, number];
 
-export const A_OUTER: Point[] = [
+export const F_SHAPE: Point[] = [
   [0, 0],
-  [0, 12],
-  [6, 18],
-  [12, 18],
-  [18, 12],
-  [18, 0],
-  [14, 0],
-  [14, 6],
-  [4, 6],
-  [4, 0],
-];
-
-export const A_HOLE: Point[] = [
-  [4, 10],
+  [0, 15],
+  [3, 18],
+  [17, 18],
+  [17, 14],
+  [4, 14],
   [4, 11],
-  [7, 14],
-  [11, 14],
-  [14, 11],
-  [14, 10],
+  [13, 11],
+  [13, 7],
+  [4, 7],
+  [4, 0],
 ];
 
 export const H_SHAPE: Point[] = [
@@ -49,4 +41,4 @@ export const ROWS = 18;
 const toSvgPath = (shape: Point[]) => "M" + shape.map(([x, y]) => `${x} ${ROWS - y}`).join("L") + "Z";
 
 /** Combined even-odd SVG path for Mark and favicon. */
-export const markPath = [A_OUTER, A_HOLE, H_SHAPE].map(toSvgPath).join("");
+export const markPath = [F_SHAPE, H_SHAPE].map(toSvgPath).join("");

@@ -7,6 +7,8 @@ const ALLOWED_TYPES: Record<string, { ext: string; maxBytes: number }> = {
   "image/jpeg": { ext: ".jpg", maxBytes: 10 * 1024 * 1024 },
   "image/png": { ext: ".png", maxBytes: 10 * 1024 * 1024 },
   "image/gif": { ext: ".gif", maxBytes: 8 * 1024 * 1024 },
+  "video/mp4": { ext: ".mp4", maxBytes: 15 * 1024 * 1024 },
+  "video/webm": { ext: ".webm", maxBytes: 15 * 1024 * 1024 },
   "application/pdf": { ext: ".pdf", maxBytes: 15 * 1024 * 1024 },
 };
 

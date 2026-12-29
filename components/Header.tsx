@@ -91,9 +91,16 @@ export function Header({ cvUrl }: { cvUrl: string }) {
     const read = () => {
       frame = 0;
       el.dataset.tone = toneAt(44);
-      el.dataset.top = String(scrollY < 40 && !path.startsWith("/work/"));
-      let id = path.startsWith("/work/") ? "work" : "";
-      if (!id) for (const n of [...nav.map((n) => n.id), "contact"]) if (startOf(n) < innerHeight * 0.45) id = n;
+      const isSubPage = path.startsWith("/work/") || path.startsWith("/gallery") || path.startsWith("/activities");
+      el.dataset.top = String(scrollY < 40 && !isSubPage);
+      let id = path.startsWith("/work/")
+        ? "work"
+        : path.startsWith("/gallery")
+          ? "gallery"
+          : path.startsWith("/activities")
+            ? "activities"
+            : "";
+      if (!id) for (const n of [...nav.filter((item) => item.href.startsWith("/#")).map((n) => n.id), "contact"]) if (startOf(n) < innerHeight * 0.45) id = n;
       if (id !== here) {
         const last = here;
         here = id;
@@ -178,14 +185,14 @@ export function Header({ cvUrl }: { cvUrl: string }) {
         <span className={s.bot} data-bot-box aria-hidden="true">
           <Bot />
         </span>
-        <Link href="/" className={s.brand} data-brand aria-label="Abdul Hanan, home" onClick={shut}>
+        <Link href="/" className={s.brand} data-brand aria-label="Fadhilah Hanan, home" onClick={shut}>
           <Mark className={s.mark} />
-          <span className={s.name}>Abdul Hanan</span>
+          <span className={s.name}>Fadhilah Hanan</span>
         </Link>
         <nav className={s.nav} aria-label="Main">
           <span className={s.blob} data-blob aria-hidden="true" />
-          {nav.map(({ id, label }) => (
-            <Link key={id} href={`/#${id}`} data-id={id}>
+          {nav.map(({ id, label, href }) => (
+            <Link key={id} href={href} data-id={id}>
               {label}
             </Link>
           ))}
@@ -210,8 +217,8 @@ export function Header({ cvUrl }: { cvUrl: string }) {
         </div>
       </div>
       <nav id="site-menu" className={s.sheet} aria-label="Menu" inert={!open}>
-        {nav.map(({ id, label }) => (
-          <Link key={id} href={`/#${id}`} onClick={shut}>
+        {nav.map(({ id, label, href }) => (
+          <Link key={id} href={href} onClick={shut}>
             {label}
           </Link>
         ))}

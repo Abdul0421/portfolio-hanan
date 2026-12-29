@@ -1,10 +1,10 @@
 import { program, smooth, span, type Uniforms } from "@/lib/gl";
-import { A_HOLE, A_OUTER, COLS, H_SHAPE, ROWS, type Point } from "@/lib/mark";
+import { COLS, F_SHAPE, H_SHAPE, ROWS, type Point } from "@/lib/mark";
 import { OPEN } from "@/lib/stage";
 
 /**
  * Full-screen 3D wall of beveled steel blocks.
- * Blocks forming the monogram A and H rise forward left to right with studio reflections
+ * Blocks forming the monogram F and H rise forward left to right with studio reflections
  * and violet under-glow, then drop radially away to reveal the Hero behind them.
  */
 const CELL = 0.27;
@@ -67,7 +67,7 @@ function inside(shape: Point[], x: number, y: number) {
 
 function distance(x: number, y: number) {
   let d = 1e9;
-  for (const shape of [A_OUTER, A_HOLE, H_SHAPE])
+  for (const shape of [F_SHAPE, H_SHAPE])
     shape.forEach(([ax, ay], i) => {
       const [bx, by] = shape[(i + 1) % shape.length];
       const dx = bx - ax;
@@ -85,7 +85,7 @@ function wall(halfW: number, halfH: number) {
   const halves: number[] = [];
   const nx = Math.ceil(halfW / CELL - COLS / 2 + 2);
   const ny = Math.ceil(halfH / CELL - ROWS / 2 + 2);
-  const lit = (x: number, y: number) => (inside(A_OUTER, x, y) && !inside(A_HOLE, x, y)) || inside(H_SHAPE, x, y);
+  const lit = (x: number, y: number) => inside(F_SHAPE, x, y) || inside(H_SHAPE, x, y);
   for (let i = -nx; i < COLS + nx; i++)
     for (let j = -ny; j < ROWS + ny; j++) {
       const x = (i + 0.5 - COLS / 2) * CELL;

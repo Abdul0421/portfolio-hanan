@@ -1,7 +1,7 @@
 .hero {
   --h: max(100svh, 560px);
-  --size: clamp(38px, min(8.4vw, 14.4vh, 10.2vw - var(--h) * 0.024 - 4px), 168px);
-  --eye: calc(var(--h) * 0.245 - var(--size) * 0.12);
+  --size: clamp(34px, min(6.6vw, 13.2vh, 8.2vw - var(--h) * 0.02 - 4px), 132px);
+  --eye: calc(var(--h) * 0.255 - var(--size) * 0.12);
   position: relative;
   height: var(--h);
   overflow: hidden;
@@ -48,16 +48,16 @@
 }
 
 .first {
-  right: calc(50% + var(--h) * 0.165);
+  right: calc(50% + var(--h) * 0.138);
 }
 
 .last {
-  left: calc(50% + var(--h) * 0.175);
+  left: calc(50% + var(--h) * 0.15);
 }
 
 .role {
   position: absolute;
-  left: calc(50% + var(--h) * 0.18);
+  left: calc(50% + var(--h) * 0.155);
   top: calc(var(--eye) + var(--size) + 12px);
   font-size: clamp(14px, 1.25vw, 20px);
   color: var(--soft);
@@ -127,24 +127,24 @@
 @media (max-aspect-ratio: 1/1) {
   .first,
   .last {
-    font-size: 17vw;
+    font-size: 13.6vw;
   }
 
   .first {
-    top: calc(var(--h) * 0.11);
+    top: calc(var(--h) * 0.115);
     right: auto;
     left: 5vw;
   }
 
   .last {
-    top: calc(var(--h) * 0.11 + 16vw);
+    top: calc(var(--h) * 0.115 + 13.2vw);
     left: 5vw;
   }
 
   .role {
-    left: 5.6vw;
-    top: calc(var(--h) * 0.11 + 34vw);
-    font-size: 18px;
+    left: 5.4vw;
+    top: calc(var(--h) * 0.115 + 29vw);
+    font-size: 17px;
   }
 
   .who {

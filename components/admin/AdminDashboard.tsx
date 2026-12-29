@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Award,
+  CalendarDays,
   ChevronDown,
   ChevronUp,
   ExternalLink,
@@ -14,6 +15,7 @@ import {
   KeyRound,
   LogOut,
   Menu,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -25,16 +27,31 @@ import {
   X,
 } from "lucide-react";
 import { Mark } from "@/components/Mark";
-import type { Certificate, MessageItem, ProfileData, Project } from "@/lib/types";
+import {
+  ACTIVITY_CATEGORIES,
+  CREATIVE_CATEGORIES,
+  type ActivityCategory,
+  type ActivityPost,
+  type Certificate,
+  type CreativeCategory,
+  type CreativeWork,
+  type MessageItem,
+  type ProfileData,
+  type Project,
+} from "@/lib/types";
+import { ActivityEditorModal } from "./ActivityEditorModal";
+import { GalleryEditorModal } from "./GalleryEditorModal";
 import { compressImageForUpload } from "./imageCompress";
 import { ProjectEditorModal } from "./ProjectEditorModal";
 import s from "./Admin.module.css";
 
-type TabId = "projects" | "profile" | "certificates" | "messages" | "security";
+type TabId = "projects" | "gallery" | "activities" | "profile" | "certificates" | "messages" | "security";
 
 type Props = {
   adminEmail: string;
   initialProjects: Project[];
+  initialGallery: CreativeWork[];
+  initialActivities: ActivityPost[];
   initialProfile: ProfileData;
   initialCertificates: Certificate[];
   initialMessages: MessageItem[];
@@ -43,6 +60,8 @@ type Props = {
 export function AdminDashboard({
   adminEmail,
   initialProjects,
+  initialGallery,
+  initialActivities,
   initialProfile,
   initialCertificates,
   initialMessages,
@@ -54,6 +73,8 @@ export function AdminDashboard({
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [gallery, setGallery] = useState<CreativeWork[]>(initialGallery);
+  const [activities, setActivities] = useState<ActivityPost[]>(initialActivities);
   const [profile, setProfile] = useState<ProfileData>(initialProfile);
   const [certificates, setCertificates] = useState<Certificate[]>(initialCertificates);
   const [messages, setMessages] = useState<MessageItem[]>(initialMessages);
@@ -66,6 +87,16 @@ export function AdminDashboard({
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
   const [editingProject, setEditingProject] = useState<Project | null | undefined>(undefined);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Gallery filter & editor state
+  const [galleryCatFilter, setGalleryCatFilter] = useState<"all" | CreativeCategory>("all");
+  const [editingWork, setEditingWork] = useState<CreativeWork | null | undefined>(undefined);
+  const [confirmDeleteWorkId, setConfirmDeleteWorkId] = useState<string | null>(null);
+
+  // Activities filter & editor state
+  const [actCatFilter, setActCatFilter] = useState<"all" | ActivityCategory>("all");
+  const [editingPost, setEditingPost] = useState<ActivityPost | null | undefined>(undefined);
+  const [confirmDeletePostId, setConfirmDeletePostId] = useState<string | null>(null);
 
   // Profile & CV state
   const [savingProfile, setSavingProfile] = useState(false);
@@ -102,6 +133,16 @@ export function AdminDashboard({
       );
     });
   }, [projects, query, statusFilter]);
+
+  const filteredGallery = useMemo(
+    () => (galleryCatFilter === "all" ? gallery : gallery.filter((g) => g.category === galleryCatFilter)),
+    [gallery, galleryCatFilter],
+  );
+
+  const filteredActivities = useMemo(
+    () => (actCatFilter === "all" ? activities : activities.filter((a) => a.category === actCatFilter)),
+    [activities, actCatFilter],
+  );
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -191,6 +232,54 @@ export function AdminDashboard({
     setProjects((prev) => prev.filter((p) => p.id !== proj.id));
     setConfirmDeleteId(null);
     showNotice("ok", `Deleted ${proj.title}.`);
+  };
+
+  // --- Gallery actions ---
+  const handleToggleGalleryPublished = async (work: CreativeWork) => {
+    const res = await fetch(`/api/gallery/${work.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published: !work.published }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { item: CreativeWork };
+    setGallery((prev) => prev.map((g) => (g.id === work.id ? data.item : g)));
+    showNotice("ok", `${work.title} is now ${data.item.published ? "published" : "hidden as draft"}.`);
+  };
+
+  const handleDeleteWork = async (work: CreativeWork) => {
+    const res = await fetch(`/api/gallery/${work.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      showNotice("err", `Could not delete ${work.title}.`);
+      return;
+    }
+    setGallery((prev) => prev.filter((g) => g.id !== work.id));
+    setConfirmDeleteWorkId(null);
+    showNotice("ok", `Deleted "${work.title}" from Karya.`);
+  };
+
+  // --- Activity actions ---
+  const handleToggleActivityPublished = async (post: ActivityPost) => {
+    const res = await fetch(`/api/activities/${post.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published: !post.published }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { post: ActivityPost };
+    setActivities((prev) => prev.map((a) => (a.id === post.id ? data.post : a)));
+    showNotice("ok", `${post.title} is now ${data.post.published ? "published" : "hidden as draft"}.`);
+  };
+
+  const handleDeletePost = async (post: ActivityPost) => {
+    const res = await fetch(`/api/activities/${post.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      showNotice("err", `Could not delete post.`);
+      return;
+    }
+    setActivities((prev) => prev.filter((a) => a.id !== post.id));
+    setConfirmDeletePostId(null);
+    showNotice("ok", `Deleted activity post "${post.title}".`);
   };
 
   // --- Profile & CV actions ---
@@ -445,6 +534,40 @@ export function AdminDashboard({
 
               <button
                 type="button"
+                aria-current={tab === "gallery" ? "page" : undefined}
+                aria-label="Creative Works"
+                title="Karya & Visual"
+                className={`${s.navItem} ${tab === "gallery" ? s.navItemActive : ""}`}
+                onClick={() => selectTab("gallery")}
+              >
+                <Palette size={18} />
+                {!collapsed && (
+                  <>
+                    <span>Karya &amp; Visual</span>
+                    <span className={s.navCount}>{gallery.length}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                aria-current={tab === "activities" ? "page" : undefined}
+                aria-label="Activities"
+                title="Postingan Kegiatan"
+                className={`${s.navItem} ${tab === "activities" ? s.navItemActive : ""}`}
+                onClick={() => selectTab("activities")}
+              >
+                <CalendarDays size={18} />
+                {!collapsed && (
+                  <>
+                    <span>Kegiatan</span>
+                    <span className={s.navCount}>{activities.length}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
                 aria-current={tab === "profile" ? "page" : undefined}
                 aria-label="Profile and CV"
                 title="Profile & CV"
@@ -452,7 +575,7 @@ export function AdminDashboard({
                 onClick={() => selectTab("profile")}
               >
                 <UserRound size={18} />
-                {!collapsed && <span>Profile & CV</span>}
+                {!collapsed && <span>Profile &amp; CV</span>}
               </button>
 
               <button
@@ -549,11 +672,7 @@ export function AdminDashboard({
                   Upload screenshots, edit case studies, and control the card stack order on your homepage.
                 </p>
               </div>
-              <button
-                type="button"
-                className={s.btnPrimary}
-                onClick={() => setEditingProject(null)}
-              >
+              <button type="button" className={s.btnPrimary} onClick={() => setEditingProject(null)}>
                 <Plus size={17} />
                 New project
               </button>
@@ -625,10 +744,7 @@ export function AdminDashboard({
                   const cover = proj.shots[0];
                   return (
                     <div key={proj.id} className={s.projectRow}>
-                      <div
-                        className={s.thumb}
-                        style={{ background: proj.look.bg, color: proj.look.fg }}
-                      >
+                      <div className={s.thumb} style={{ background: proj.look.bg, color: proj.look.fg }}>
                         {cover ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={cover.src} alt={cover.alt} />
@@ -714,13 +830,236 @@ export function AdminDashboard({
           </section>
         )}
 
+        {/* CREATIVE WORKS / KARYA TAB */}
+        {tab === "gallery" && (
+          <section aria-labelledby="tab-gallery">
+            <div className={s.pageHeader}>
+              <div>
+                <h1 id="tab-gallery" className={s.pageTitle}>
+                  Karya &amp; Visual
+                </h1>
+                <p className={s.pageLead}>
+                  Kelola galeri Design Grafis, Motion Bumper, Fotografi, CAD, dan 3D Model yang tampil di /gallery.
+                </p>
+              </div>
+              <button type="button" className={s.btnPrimary} onClick={() => setEditingWork(null)}>
+                <Plus size={17} />
+                Add creative work
+              </button>
+            </div>
+
+            <div className={s.toolbar}>
+              <div className={s.filterRow} role="group" aria-label="Filter karya by category">
+                <button
+                  type="button"
+                  className={`${s.filterChip} ${galleryCatFilter === "all" ? s.filterChipActive : ""}`}
+                  onClick={() => setGalleryCatFilter("all")}
+                >
+                  All ({gallery.length})
+                </button>
+                {CREATIVE_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`${s.filterChip} ${galleryCatFilter === cat ? s.filterChipActive : ""}`}
+                    onClick={() => setGalleryCatFilter(cat)}
+                  >
+                    {cat} ({gallery.filter((g) => g.category === cat).length})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredGallery.length === 0 ? (
+              <div className={s.emptyState}>
+                <h2 className={s.emptyTitle}>No creative works in this category</h2>
+                <p className={s.emptyBody}>
+                  Upload poster designs, Remotion motion bumpers, photography, CAD blueprints, or Blender 3D renders.
+                </p>
+                <button type="button" className={s.btnPrimary} onClick={() => setEditingWork(null)}>
+                  <Plus size={17} />
+                  Add creative work
+                </button>
+              </div>
+            ) : (
+              <div className={s.projectList}>
+                {filteredGallery.map((work) => (
+                  <div key={work.id} className={s.projectRow}>
+                    <div className={s.thumb} style={{ background: "#1b162e" }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={work.thumbnail} alt={work.title} />
+                    </div>
+                    <div className={s.projectInfo}>
+                      <div className={s.projectTitleLine}>
+                        <span className={s.projectTitle}>{work.title}</span>
+                        <span className={`${s.statusTag} ${work.published ? s.statusLive : s.statusDraft}`}>
+                          {work.published ? "Published" : "Draft"}
+                        </span>
+                        <span className={s.statusTag}>{work.category}</span>
+                        {work.mediaType === "video" && <span className={s.statusTag}>Video</span>}
+                      </div>
+                      <p className={s.projectMeta}>
+                        {work.year} · {work.tools.join(", ")}
+                      </p>
+                    </div>
+                    <div className={s.rowActions}>
+                      <button
+                        type="button"
+                        className={s.btnSecondary}
+                        onClick={() => void handleToggleGalleryPublished(work)}
+                      >
+                        {work.published ? "Unpublish" : "Publish"}
+                      </button>
+                      <button type="button" className={s.btnSecondary} onClick={() => setEditingWork(work)}>
+                        <Pencil size={15} />
+                        Edit
+                      </button>
+                      {confirmDeleteWorkId === work.id ? (
+                        <button
+                          type="button"
+                          className={s.btnDanger}
+                          onClick={() => void handleDeleteWork(work)}
+                        >
+                          Confirm delete
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.iconBtn}
+                          aria-label={`Delete ${work.title}`}
+                          onClick={() => setConfirmDeleteWorkId(work.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ACTIVITIES / KEGIATAN TAB */}
+        {tab === "activities" && (
+          <section aria-labelledby="tab-activities">
+            <div className={s.pageHeader}>
+              <div>
+                <h1 id="tab-activities" className={s.pageTitle}>
+                  Postingan Kegiatan
+                </h1>
+                <p className={s.pageLead}>
+                  Tulis dokumentasi pengabdian masyarakat, kepanitiaan, organisasi, kompetisi, dan magang untuk halaman /activities.
+                </p>
+              </div>
+              <button type="button" className={s.btnPrimary} onClick={() => setEditingPost(null)}>
+                <Plus size={17} />
+                New post
+              </button>
+            </div>
+
+            <div className={s.toolbar}>
+              <div className={s.filterRow} role="group" aria-label="Filter activities by category">
+                <button
+                  type="button"
+                  className={`${s.filterChip} ${actCatFilter === "all" ? s.filterChipActive : ""}`}
+                  onClick={() => setActCatFilter("all")}
+                >
+                  All ({activities.length})
+                </button>
+                {ACTIVITY_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`${s.filterChip} ${actCatFilter === cat ? s.filterChipActive : ""}`}
+                    onClick={() => setActCatFilter(cat)}
+                  >
+                    {cat} ({activities.filter((a) => a.category === cat).length})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredActivities.length === 0 ? (
+              <div className={s.emptyState}>
+                <h2 className={s.emptyTitle}>No activity posts in this category</h2>
+                <p className={s.emptyBody}>
+                  Share documentation of your community service, committees, student organization, or field experiences.
+                </p>
+                <button type="button" className={s.btnPrimary} onClick={() => setEditingPost(null)}>
+                  <Plus size={17} />
+                  Create activity post
+                </button>
+              </div>
+            ) : (
+              <div className={s.projectList}>
+                {filteredActivities.map((post) => (
+                  <div key={post.id} className={s.projectRow}>
+                    <div className={s.thumb} style={{ background: "#20173a", color: "#f3f1fa" }}>
+                      {post.coverImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={post.coverImage} alt={post.title} />
+                      ) : (
+                        <span>{post.category.slice(0, 2).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className={s.projectInfo}>
+                      <div className={s.projectTitleLine}>
+                        <span className={s.projectTitle}>{post.title}</span>
+                        <span className={`${s.statusTag} ${post.published ? s.statusLive : s.statusDraft}`}>
+                          {post.published ? "Published" : "Draft"}
+                        </span>
+                        <span className={s.statusTag}>{post.category}</span>
+                      </div>
+                      <p className={s.projectMeta}>
+                        /activities/{post.slug} · {post.date} · {post.organization}
+                      </p>
+                    </div>
+                    <div className={s.rowActions}>
+                      <button
+                        type="button"
+                        className={s.btnSecondary}
+                        onClick={() => void handleToggleActivityPublished(post)}
+                      >
+                        {post.published ? "Unpublish" : "Publish"}
+                      </button>
+                      <button type="button" className={s.btnSecondary} onClick={() => setEditingPost(post)}>
+                        <Pencil size={15} />
+                        Edit
+                      </button>
+                      {confirmDeletePostId === post.id ? (
+                        <button
+                          type="button"
+                          className={s.btnDanger}
+                          onClick={() => void handleDeletePost(post)}
+                        >
+                          Confirm delete
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.iconBtn}
+                          aria-label={`Delete ${post.title}`}
+                          onClick={() => setConfirmDeletePostId(post.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* PROFILE & CV TAB */}
         {tab === "profile" && (
           <section aria-labelledby="tab-profile">
             <div className={s.pageHeader}>
               <div>
                 <h1 id="tab-profile" className={s.pageTitle}>
-                  Profile & CV
+                  Profile &amp; CV
                 </h1>
                 <p className={s.pageLead}>
                   Update your downloadable CV PDF, hero headline, bio statement, and social links.
@@ -765,10 +1104,34 @@ export function AdminDashboard({
             </div>
 
             <form className={s.sectionBlock} onSubmit={handleSaveProfile}>
-              <h2 className={s.sectionTitle}>Public identity & contact</h2>
+              <h2 className={s.sectionTitle}>Public identity &amp; contact</h2>
               <p className={s.sectionDesc}>Changes apply immediately to the Hero, About, and Contact sections.</p>
 
               <div className={s.formGrid}>
+                <div className={s.field}>
+                  <label htmlFor="prof-first" className={s.label}>
+                    Hero first display name
+                  </label>
+                  <input
+                    id="prof-first"
+                    value={profile.firstName}
+                    onChange={(e) => setProfile((p) => ({ ...p, firstName: e.target.value }))}
+                    className={s.input}
+                  />
+                </div>
+
+                <div className={s.field}>
+                  <label htmlFor="prof-last" className={s.label}>
+                    Hero second display name
+                  </label>
+                  <input
+                    id="prof-last"
+                    value={profile.lastName}
+                    onChange={(e) => setProfile((p) => ({ ...p, lastName: e.target.value }))}
+                    className={s.input}
+                  />
+                </div>
+
                 <div className={s.field}>
                   <label htmlFor="prof-role" className={s.label}>
                     Hero role subtitle
@@ -912,7 +1275,7 @@ export function AdminDashboard({
             <div className={s.pageHeader}>
               <div>
                 <h1 id="tab-certificates" className={s.pageTitle}>
-                  Certificates & Honors
+                  Certificates &amp; Honors
                 </h1>
                 <p className={s.pageLead}>
                   Honors listed here appear under Education with interactive full-screen preview.
@@ -1090,18 +1453,10 @@ export function AdminDashboard({
                     </p>
                     <p className={s.msgBody}>{msg.message}</p>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      <button
-                        type="button"
-                        className={s.btnSecondary}
-                        onClick={() => void handleToggleRead(msg)}
-                      >
+                      <button type="button" className={s.btnSecondary} onClick={() => void handleToggleRead(msg)}>
                         {msg.isRead ? "Mark unread" : "Mark as read"}
                       </button>
-                      <button
-                        type="button"
-                        className={s.btnDanger}
-                        onClick={() => void handleDeleteMessage(msg.id)}
-                      >
+                      <button type="button" className={s.btnDanger} onClick={() => void handleDeleteMessage(msg.id)}>
                         <Trash2 size={14} />
                         Delete
                       </button>
@@ -1119,7 +1474,7 @@ export function AdminDashboard({
             <div className={s.pageHeader}>
               <div>
                 <h1 id="tab-security" className={s.pageTitle}>
-                  Security & Login
+                  Security &amp; Login
                 </h1>
                 <p className={s.pageLead}>
                   Signed in as <strong>{currentAdminEmail}</strong>. Update your studio login email or password below.
@@ -1191,13 +1546,41 @@ export function AdminDashboard({
           onClose={() => setEditingProject(undefined)}
           onSaved={(saved, isNew) => {
             setProjects((prev) => {
-              const next = isNew
-                ? [saved, ...prev]
-                : prev.map((p) => (p.id === saved.id ? saved : p));
+              const next = isNew ? [saved, ...prev] : prev.map((p) => (p.id === saved.id ? saved : p));
               return [...next].sort((a, b) => a.order - b.order);
             });
             setEditingProject(undefined);
             showNotice("ok", isNew ? `Published "${saved.title}" to your portfolio.` : `Saved changes to "${saved.title}".`);
+          }}
+        />
+      )}
+
+      {editingWork !== undefined && (
+        <GalleryEditorModal
+          item={editingWork}
+          onClose={() => setEditingWork(undefined)}
+          onSaved={(saved, isNew) => {
+            setGallery((prev) => {
+              const next = isNew ? [saved, ...prev] : prev.map((g) => (g.id === saved.id ? saved : g));
+              return [...next].sort((a, b) => a.order - b.order);
+            });
+            setEditingWork(undefined);
+            showNotice("ok", isNew ? `Added "${saved.title}" to Karya.` : `Saved changes to "${saved.title}".`);
+          }}
+        />
+      )}
+
+      {editingPost !== undefined && (
+        <ActivityEditorModal
+          post={editingPost}
+          onClose={() => setEditingPost(undefined)}
+          onSaved={(saved, isNew) => {
+            setActivities((prev) => {
+              const next = isNew ? [saved, ...prev] : prev.map((a) => (a.id === saved.id ? saved : a));
+              return [...next].sort((a, b) => a.order - b.order);
+            });
+            setEditingPost(undefined);
+            showNotice("ok", isNew ? `Published activity post "${saved.title}".` : `Saved changes to "${saved.title}".`);
           }}
         />
       )}

@@ -2,12 +2,21 @@ import fs from "fs";
 import path from "path";
 import { getStore } from "@netlify/blobs";
 import { initialPortfolioState } from "./seed";
-import type { Certificate, MessageItem, PortfolioState, ProfileData, Project } from "./types";
+import type {
+  ActivityPost,
+  Certificate,
+  CreativeWork,
+  MessageItem,
+  PortfolioState,
+  ProfileData,
+  Project,
+} from "./types";
 
 const STORE_NAME = "portfolio-cms";
-const STATE_KEY = "state-v2";
+const STATE_KEY = "state-v3";
+const PREV_STATE_KEY = "state-v2";
 const DATA_DIR = path.join(process.cwd(), "data");
-const LOCAL_FILE = path.join(DATA_DIR, "portfolio-v2.json");
+const LOCAL_FILE = path.join(DATA_DIR, "portfolio-v3.json");
 
 type BlobsContextShape = {
   edgeURL?: string;
@@ -92,6 +101,8 @@ function mergeWithDefaults(parsed: Partial<PortfolioState>): PortfolioState {
     admin: parsed.admin?.email && parsed.admin?.passwordHash ? parsed.admin : seed.admin,
     profile: { ...seed.profile, ...(parsed.profile ?? {}) },
     projects: Array.isArray(parsed.projects) && parsed.projects.length > 0 ? parsed.projects : seed.projects,
+    gallery: Array.isArray(parsed.gallery) ? parsed.gallery : seed.gallery,
+    activities: Array.isArray(parsed.activities) ? parsed.activities : seed.activities,
     certificates: Array.isArray(parsed.certificates) ? parsed.certificates : seed.certificates,
     messages: Array.isArray(parsed.messages) ? parsed.messages : seed.messages,
   };
@@ -110,7 +121,6 @@ function readLocalState(): PortfolioState {
   return cloneSeed();
 }
 
-// Short in-memory deduplication & TTL cache for concurrent SSR/API calls on the same Lambda instance
 let memCache: { state: PortfolioState; expiresAt: number; source: "blobs" | "local" | "seed" } | null = null;
 let inFlightRead: Promise<{ state: PortfolioState; source: "blobs" | "local" | "seed" }> | null = null;
 
@@ -121,6 +131,15 @@ async function loadStateUncached(): Promise<{ state: PortfolioState; source: "bl
       const data = await withTimeout(store.get(STATE_KEY, { type: "json" }), 5000, "blobs.get");
       if (data && typeof data === "object") {
         return { state: mergeWithDefaults(data as Partial<PortfolioState>), source: "blobs" };
+      }
+      // Carry forward custom admin credentials & messages if state-v2 existed
+      const prev = await withTimeout(store.get(PREV_STATE_KEY, { type: "json" }), 3500, "blobs.get-prev").catch(() => null);
+      if (prev && typeof prev === "object") {
+        const legacy = prev as Partial<PortfolioState>;
+        const seeded = cloneSeed();
+        if (legacy.admin?.email && legacy.admin?.passwordHash) seeded.admin = legacy.admin;
+        if (Array.isArray(legacy.messages) && legacy.messages.length > 0) seeded.messages = legacy.messages;
+        return { state: seeded, source: "seed" };
       }
       return { state: cloneSeed(), source: "seed" };
     } catch (err) {
@@ -171,7 +190,11 @@ export async function getPortfolioState(): Promise<PortfolioState> {
 }
 
 export async function savePortfolioState(state: PortfolioState): Promise<void> {
-  memCache = { state: structuredClone(state), source: hasNetlifyBlobsRuntime() ? "blobs" : "local", expiresAt: Date.now() + 8000 };
+  memCache = {
+    state: structuredClone(state),
+    source: hasNetlifyBlobsRuntime() ? "blobs" : "local",
+    expiresAt: Date.now() + 8000,
+  };
 
   if (hasNetlifyBlobsRuntime()) {
     const store = openBlobsStore();
@@ -187,7 +210,7 @@ export async function savePortfolioState(state: PortfolioState): Promise<void> {
   fs.renameSync(tmp, LOCAL_FILE);
 }
 
-/** Upload binary media (project screenshots, certificates, CV PDFs) persistently to Netlify Blobs or local public/uploads. */
+/** Upload binary media (project screenshots, creative works, videos, certificates, CV PDFs). */
 export async function saveUploadedBinary(
   filename: string,
   buffer: Buffer,
@@ -199,7 +222,7 @@ export async function saveUploadedBinary(
     const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
     await withTimeout(
       store.set(key, arrayBuffer, { metadata: { contentType, originalName: filename } }),
-      10000,
+      12000,
       "blobs.set",
     );
     return `/api/media/${filename}`;
@@ -239,6 +262,8 @@ export async function readUploadedBinary(filename: string): Promise<{ data: Arra
     ".jpeg": "image/jpeg",
     ".png": "image/png",
     ".gif": "image/gif",
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
     ".pdf": "application/pdf",
   };
   return {
@@ -247,6 +272,7 @@ export async function readUploadedBinary(filename: string): Promise<{ data: Arra
   };
 }
 
+// --- Projects ---
 export async function getPublishedProjects(): Promise<Project[]> {
   const state = await getPortfolioState();
   return [...state.projects].filter((p) => p.published).sort((a, b) => a.order - b.order);
@@ -299,6 +325,101 @@ export async function deleteProject(id: string): Promise<boolean> {
   return true;
 }
 
+// --- Creative Works (Gallery) ---
+export async function getPublishedGallery(): Promise<CreativeWork[]> {
+  const state = await getPortfolioState();
+  return [...state.gallery].filter((w) => w.published).sort((a, b) => a.order - b.order);
+}
+
+export async function getAllGallery(): Promise<CreativeWork[]> {
+  const state = await getPortfolioState();
+  return [...state.gallery].sort((a, b) => a.order - b.order);
+}
+
+export async function createGalleryWork(input: Omit<CreativeWork, "id" | "createdAt">): Promise<CreativeWork> {
+  const state = await getPortfolioState();
+  const item: CreativeWork = {
+    ...input,
+    id: `work-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+  };
+  state.gallery = [item, ...state.gallery];
+  await savePortfolioState(state);
+  return item;
+}
+
+export async function updateGalleryWork(id: string, updates: Partial<CreativeWork>): Promise<CreativeWork | null> {
+  const state = await getPortfolioState();
+  const idx = state.gallery.findIndex((w) => w.id === id);
+  if (idx === -1) return null;
+  state.gallery[idx] = { ...state.gallery[idx], ...updates, id: state.gallery[idx].id };
+  await savePortfolioState(state);
+  return state.gallery[idx];
+}
+
+export async function deleteGalleryWork(id: string): Promise<boolean> {
+  const state = await getPortfolioState();
+  const before = state.gallery.length;
+  state.gallery = state.gallery.filter((w) => w.id !== id);
+  if (state.gallery.length === before) return false;
+  await savePortfolioState(state);
+  return true;
+}
+
+// --- Activity Posts ---
+export async function getPublishedActivities(): Promise<ActivityPost[]> {
+  const state = await getPortfolioState();
+  return [...state.activities].filter((a) => a.published).sort((a, b) => a.order - b.order);
+}
+
+export async function getAllActivities(): Promise<ActivityPost[]> {
+  const state = await getPortfolioState();
+  return [...state.activities].sort((a, b) => a.order - b.order);
+}
+
+export async function getActivityBySlug(slug: string): Promise<ActivityPost | undefined> {
+  const state = await getPortfolioState();
+  return state.activities.find((a) => a.slug === slug);
+}
+
+export async function createActivityPost(input: Omit<ActivityPost, "id" | "createdAt" | "updatedAt">): Promise<ActivityPost> {
+  const state = await getPortfolioState();
+  const now = new Date().toISOString();
+  const post: ActivityPost = {
+    ...input,
+    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: now,
+    updatedAt: now,
+  };
+  state.activities = [post, ...state.activities];
+  await savePortfolioState(state);
+  return post;
+}
+
+export async function updateActivityPost(id: string, updates: Partial<ActivityPost>): Promise<ActivityPost | null> {
+  const state = await getPortfolioState();
+  const idx = state.activities.findIndex((a) => a.id === id);
+  if (idx === -1) return null;
+  state.activities[idx] = {
+    ...state.activities[idx],
+    ...updates,
+    id: state.activities[idx].id,
+    updatedAt: new Date().toISOString(),
+  };
+  await savePortfolioState(state);
+  return state.activities[idx];
+}
+
+export async function deleteActivityPost(id: string): Promise<boolean> {
+  const state = await getPortfolioState();
+  const before = state.activities.length;
+  state.activities = state.activities.filter((a) => a.id !== id);
+  if (state.activities.length === before) return false;
+  await savePortfolioState(state);
+  return true;
+}
+
+// --- Profile, Certificates, Messages, Admin ---
 export async function updateProfile(updates: Partial<ProfileData>): Promise<ProfileData> {
   const state = await getPortfolioState();
   state.profile = { ...state.profile, ...updates };

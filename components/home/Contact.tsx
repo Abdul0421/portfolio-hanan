@@ -50,7 +50,7 @@ export function Contact({ profile }: { profile: ProfileData }) {
           </p>
           <nav aria-label="Footer">
             {nav.map((n) => (
-              <Link key={n.id} href={`/#${n.id}`}>
+              <Link key={n.id} href={n.href}>
                 {n.label}
               </Link>
             ))}

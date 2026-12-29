@@ -13,12 +13,16 @@ export default async function AdminDashboardPage() {
 
   const state = await getPortfolioState();
   const projects = [...state.projects].sort((a, b) => a.order - b.order);
+  const gallery = [...state.gallery].sort((a, b) => a.order - b.order);
+  const activities = [...state.activities].sort((a, b) => a.order - b.order);
   const certificates = [...state.certificates].sort((a, b) => a.order - b.order);
 
   return (
     <AdminDashboard
       adminEmail={session.email}
       initialProjects={projects}
+      initialGallery={gallery}
+      initialActivities={activities}
       initialProfile={state.profile}
       initialCertificates={certificates}
       initialMessages={state.messages}

@@ -1,0 +1,141 @@
+.strip {
+  display: grid;
+  gap: clamp(56px, 7vw, 96px);
+  padding-bottom: var(--section);
+}
+
+.blockHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.blockHeader p {
+  margin-top: 10px;
+  max-width: 52ch;
+  color: var(--soft);
+  font-size: var(--lead);
+}
+
+.galleryRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.galleryCard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  text-decoration: none;
+  transition: transform 0.35s var(--out), border-color 0.25s;
+}
+
+.galleryCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.galleryThumb {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #120f1f;
+}
+
+.galleryThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galleryMeta {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.galleryCat {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.galleryTitle {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.24;
+}
+
+.activityRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.activityCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  text-decoration: none;
+  transition: transform 0.35s var(--out), border-color 0.25s;
+}
+
+.activityCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.activityTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.activityTitle {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.22;
+}
+
+.activityExcerpt {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 1080px) {
+  .galleryRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .activityRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .galleryRow {
+    grid-template-columns: 1fr;
+  }
+}

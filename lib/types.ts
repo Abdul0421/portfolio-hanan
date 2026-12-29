@@ -36,6 +36,78 @@ export type Project = {
   updatedAt: string;
 };
 
+export type CreativeCategory =
+  | "Design Grafis"
+  | "Motion Bumper"
+  | "Fotografi"
+  | "CAD"
+  | "3D Model"
+  | "Lainnya";
+
+export const CREATIVE_CATEGORIES: CreativeCategory[] = [
+  "Design Grafis",
+  "Motion Bumper",
+  "Fotografi",
+  "CAD",
+  "3D Model",
+  "Lainnya",
+];
+
+export type CreativeWork = {
+  id: string;
+  title: string;
+  category: CreativeCategory;
+  description: string;
+  tools: string[];
+  year: string;
+  mediaType: "image" | "video";
+  thumbnail: string;
+  mediaUrl: string;
+  width: number;
+  height: number;
+  externalUrl?: string;
+  published: boolean;
+  order: number;
+  createdAt: string;
+};
+
+export type ActivityCategory =
+  | "Pengabdian Masyarakat"
+  | "Kepanitiaan"
+  | "Organisasi"
+  | "Kompetisi"
+  | "Magang"
+  | "Lainnya";
+
+export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
+  "Pengabdian Masyarakat",
+  "Kepanitiaan",
+  "Organisasi",
+  "Kompetisi",
+  "Magang",
+  "Lainnya",
+];
+
+export type ActivityPost = {
+  id: string;
+  slug: string;
+  title: string;
+  category: ActivityCategory;
+  role: string;
+  organization: string;
+  location: string;
+  date: string;
+  excerpt: string;
+  content: string;
+  coverImage?: string;
+  gallery: Shot[];
+  tags: string[];
+  published: boolean;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Certificate = {
   id: string;
   title: string;
@@ -85,6 +157,8 @@ export type PortfolioState = {
   admin: AdminAccount;
   profile: ProfileData;
   projects: Project[];
+  gallery: CreativeWork[];
+  activities: ActivityPost[];
   certificates: Certificate[];
   messages: MessageItem[];
 };
