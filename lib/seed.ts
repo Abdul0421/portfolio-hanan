@@ -4,7 +4,7 @@ export const initialPortfolioState: PortfolioState = {
   admin: {
     id: "admin-1",
     email: "admin@afhanan.dev",
-    passwordHash: "$2b$10$0knIKtQsjF2vBZGAhF9luuq0ecQK.J67RcPq9EwdKvlELq9dwmS6i",
+    passwordHash: "$2b$10$5v.C82CVfXEnfK.KbmO0vep3qqvHb3Pt0fm/VQ0fSnYmZ5Uex4HXm",
     name: "Fadhilah Hanan",
   },
   profile: {
