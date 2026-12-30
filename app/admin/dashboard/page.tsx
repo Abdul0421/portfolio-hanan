@@ -15,6 +15,7 @@ export default async function AdminDashboardPage() {
   const projects = [...state.projects].sort((a, b) => a.order - b.order);
   const gallery = [...state.gallery].sort((a, b) => a.order - b.order);
   const activities = [...state.activities].sort((a, b) => a.order - b.order);
+  const papers = [...state.papers].sort((a, b) => a.order - b.order);
   const certificates = [...state.certificates].sort((a, b) => a.order - b.order);
 
   return (
@@ -23,6 +24,7 @@ export default async function AdminDashboardPage() {
       initialProjects={projects}
       initialGallery={gallery}
       initialActivities={activities}
+      initialPapers={papers}
       initialProfile={state.profile}
       initialCertificates={certificates}
       initialMessages={state.messages}

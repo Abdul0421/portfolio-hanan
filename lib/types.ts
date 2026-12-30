@@ -108,6 +108,25 @@ export type ActivityPost = {
   updatedAt: string;
 };
 
+export type PaperCategory = "Essay" | "KTI" | "Resume";
+
+export const PAPER_CATEGORIES: PaperCategory[] = ["Essay", "KTI", "Resume"];
+
+export type AcademicPaper = {
+  id: string;
+  title: string;
+  category: PaperCategory;
+  event: string;
+  badge?: string;
+  authors: string;
+  year: string;
+  summary: string;
+  cover: { src: string; width: number; height: number };
+  published: boolean;
+  order: number;
+  createdAt: string;
+};
+
 export type Certificate = {
   id: string;
   title: string;
@@ -159,6 +178,7 @@ export type PortfolioState = {
   projects: Project[];
   gallery: CreativeWork[];
   activities: ActivityPost[];
+  papers: AcademicPaper[];
   certificates: Certificate[];
   messages: MessageItem[];
   appliedSeeds?: string[];

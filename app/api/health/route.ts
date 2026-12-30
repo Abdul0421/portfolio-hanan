@@ -14,6 +14,7 @@ export async function GET() {
     projectCount: info.state.projects.length,
     galleryCount: info.state.gallery.length,
     activityCount: info.state.activities.length,
+    paperCount: info.state.papers.length,
     certificateCount: info.state.certificates.length,
     ms: Date.now() - t0,
   });

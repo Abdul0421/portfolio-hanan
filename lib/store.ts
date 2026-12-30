@@ -4,6 +4,7 @@ import { getStore } from "@netlify/blobs";
 import { get as getVercelBlob, put as putVercelBlob } from "@vercel/blob";
 import { initialPortfolioState } from "./seed";
 import type {
+  AcademicPaper,
   ActivityPost,
   Certificate,
   CreativeWork,
@@ -110,6 +111,7 @@ function mergeWithDefaults(parsed: Partial<PortfolioState>): PortfolioState {
     projects: Array.isArray(parsed.projects) && parsed.projects.length > 0 ? parsed.projects : seed.projects,
     gallery: Array.isArray(parsed.gallery) ? parsed.gallery : seed.gallery,
     activities: Array.isArray(parsed.activities) ? parsed.activities : seed.activities,
+    papers: Array.isArray(parsed.papers) ? parsed.papers : seed.papers,
     certificates: Array.isArray(parsed.certificates) ? parsed.certificates : seed.certificates,
     messages: Array.isArray(parsed.messages) ? parsed.messages : seed.messages,
     appliedSeeds: Array.isArray(parsed.appliedSeeds) ? parsed.appliedSeeds : [],
@@ -126,6 +128,16 @@ function applyOneTimeMigrations(state: PortfolioState): { state: PortfolioState;
       state.certificates = [...state.certificates, structuredClone(seedCert)];
     }
     applied.add("cert-cie-usahid-2026");
+    state.appliedSeeds = [...applied];
+    changed = true;
+  }
+  if (!applied.has("papers-v1")) {
+    const existingIds = new Set(state.papers.map((p) => p.id));
+    const missing = initialPortfolioState.papers.filter((p) => !existingIds.has(p.id));
+    if (missing.length > 0) {
+      state.papers = [...state.papers, ...structuredClone(missing)];
+    }
+    applied.add("papers-v1");
     state.appliedSeeds = [...applied];
     changed = true;
   }
@@ -513,6 +525,47 @@ export async function deleteActivityPost(id: string): Promise<boolean> {
   const before = state.activities.length;
   state.activities = state.activities.filter((a) => a.id !== id);
   if (state.activities.length === before) return false;
+  await savePortfolioState(state);
+  return true;
+}
+
+// --- Academic Papers (Essay & KTI, cover-only display) ---
+export async function getPublishedPapers(): Promise<AcademicPaper[]> {
+  const state = await getPortfolioState();
+  return [...state.papers].filter((p) => p.published).sort((a, b) => a.order - b.order);
+}
+
+export async function getAllPapers(): Promise<AcademicPaper[]> {
+  const state = await getPortfolioState();
+  return [...state.papers].sort((a, b) => a.order - b.order);
+}
+
+export async function createPaper(input: Omit<AcademicPaper, "id" | "createdAt">): Promise<AcademicPaper> {
+  const state = await getPortfolioState();
+  const paper: AcademicPaper = {
+    ...input,
+    id: `paper-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+  };
+  state.papers = [paper, ...state.papers];
+  await savePortfolioState(state);
+  return paper;
+}
+
+export async function updatePaper(id: string, updates: Partial<AcademicPaper>): Promise<AcademicPaper | null> {
+  const state = await getPortfolioState();
+  const idx = state.papers.findIndex((p) => p.id === id);
+  if (idx === -1) return null;
+  state.papers[idx] = { ...state.papers[idx], ...updates, id: state.papers[idx].id };
+  await savePortfolioState(state);
+  return state.papers[idx];
+}
+
+export async function deletePaper(id: string): Promise<boolean> {
+  const state = await getPortfolioState();
+  const before = state.papers.length;
+  state.papers = state.papers.filter((p) => p.id !== id);
+  if (state.papers.length === before) return false;
   await savePortfolioState(state);
   return true;
 }

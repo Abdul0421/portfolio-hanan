@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Award,
+  BookOpen,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -30,12 +31,15 @@ import { Mark } from "@/components/Mark";
 import {
   ACTIVITY_CATEGORIES,
   CREATIVE_CATEGORIES,
+  PAPER_CATEGORIES,
+  type AcademicPaper,
   type ActivityCategory,
   type ActivityPost,
   type Certificate,
   type CreativeCategory,
   type CreativeWork,
   type MessageItem,
+  type PaperCategory,
   type ProfileData,
   type Project,
 } from "@/lib/types";
@@ -45,13 +49,14 @@ import { compressImageForUpload } from "./imageCompress";
 import { ProjectEditorModal } from "./ProjectEditorModal";
 import s from "./Admin.module.css";
 
-type TabId = "projects" | "gallery" | "activities" | "profile" | "certificates" | "messages" | "security";
+type TabId = "projects" | "gallery" | "activities" | "papers" | "profile" | "certificates" | "messages" | "security";
 
 type Props = {
   adminEmail: string;
   initialProjects: Project[];
   initialGallery: CreativeWork[];
   initialActivities: ActivityPost[];
+  initialPapers: AcademicPaper[];
   initialProfile: ProfileData;
   initialCertificates: Certificate[];
   initialMessages: MessageItem[];
@@ -62,6 +67,7 @@ export function AdminDashboard({
   initialProjects,
   initialGallery,
   initialActivities,
+  initialPapers,
   initialProfile,
   initialCertificates,
   initialMessages,
@@ -75,6 +81,7 @@ export function AdminDashboard({
   const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [gallery, setGallery] = useState<CreativeWork[]>(initialGallery);
   const [activities, setActivities] = useState<ActivityPost[]>(initialActivities);
+  const [papers, setPapers] = useState<AcademicPaper[]>(initialPapers);
   const [profile, setProfile] = useState<ProfileData>(initialProfile);
   const [certificates, setCertificates] = useState<Certificate[]>(initialCertificates);
   const [messages, setMessages] = useState<MessageItem[]>(initialMessages);
@@ -110,6 +117,18 @@ export function AdminDashboard({
   const [certImage, setCertImage] = useState<{ src: string; width: number; height: number } | null>(null);
   const [uploadingCertImg, setUploadingCertImg] = useState(false);
   const [savingCert, setSavingCert] = useState(false);
+
+  // Essay & KTI cover-only form state
+  const [paperTitle, setPaperTitle] = useState("");
+  const [paperCategory, setPaperCategory] = useState<PaperCategory>("Essay");
+  const [paperEvent, setPaperEvent] = useState("");
+  const [paperBadge, setPaperBadge] = useState("");
+  const [paperAuthors, setPaperAuthors] = useState("Abdul Rasyid Fadhilah Hanan");
+  const [paperYear, setPaperYear] = useState("2026");
+  const [paperSummary, setPaperSummary] = useState("");
+  const [paperCover, setPaperCover] = useState<{ src: string; width: number; height: number } | null>(null);
+  const [uploadingPaperCover, setUploadingPaperCover] = useState(false);
+  const [savingPaper, setSavingPaper] = useState(false);
 
   // Security form state
   const [secEmail, setSecEmail] = useState(adminEmail);
@@ -409,6 +428,89 @@ export function AdminDashboard({
     showNotice("ok", "Certificate removed.");
   };
 
+  // --- Essay & KTI cover-only actions ---
+  const handlePaperCoverUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingPaperCover(true);
+    setNotice(null);
+    try {
+      const compressed = await compressImageForUpload(file, 1100, 0.86);
+      const form = new FormData();
+      form.append("file", compressed.file);
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error || "Cover upload failed.");
+      setPaperCover({ src: data.url, width: compressed.width, height: compressed.height });
+    } catch (err) {
+      showNotice("err", err instanceof Error ? err.message : "Could not upload cover image.");
+    } finally {
+      setUploadingPaperCover(false);
+    }
+  };
+
+  const handleAddPaper = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paperTitle.trim() || !paperEvent.trim() || !paperCover) {
+      showNotice("err", "Title, competition/event, and cover image are required.");
+      return;
+    }
+    setSavingPaper(true);
+    try {
+      const res = await fetch("/api/papers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: paperTitle.trim(),
+          category: paperCategory,
+          event: paperEvent.trim(),
+          badge: paperBadge.trim() || undefined,
+          authors: paperAuthors.trim() || "Abdul Rasyid Fadhilah Hanan",
+          year: paperYear.trim() || "2026",
+          summary: paperSummary.trim(),
+          cover: paperCover,
+        }),
+      });
+      const data = (await res.json()) as { paper?: AcademicPaper; error?: string };
+      if (!res.ok || !data.paper) {
+        showNotice("err", data.error || "Could not add Essay / KTI.");
+      } else {
+        setPapers((prev) => [data.paper!, ...prev]);
+        setPaperTitle("");
+        setPaperEvent("");
+        setPaperBadge("");
+        setPaperSummary("");
+        setPaperCover(null);
+        showNotice("ok", `Added cover "${data.paper.title}" to Essay & KTI.`);
+      }
+    } catch {
+      showNotice("err", "Network error while saving paper.");
+    } finally {
+      setSavingPaper(false);
+    }
+  };
+
+  const handleTogglePaperPublished = async (item: AcademicPaper) => {
+    const res = await fetch(`/api/papers/${item.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published: !item.published }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { paper: AcademicPaper };
+    setPapers((prev) => prev.map((p) => (p.id === item.id ? data.paper : p)));
+    showNotice("ok", `"${item.title}" is now ${data.paper.published ? "published" : "hidden"}.`);
+  };
+
+  const handleDeletePaper = async (id: string) => {
+    const res = await fetch(`/api/papers/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      showNotice("err", "Could not remove Essay / KTI entry.");
+      return;
+    }
+    setPapers((prev) => prev.filter((p) => p.id !== id));
+    showNotice("ok", "Removed from Essay & KTI.");
+  };
+
   // --- Message actions ---
   const handleToggleRead = async (msg: MessageItem) => {
     const nextRead = !msg.isRead;
@@ -562,6 +664,23 @@ export function AdminDashboard({
                   <>
                     <span>Kegiatan</span>
                     <span className={s.navCount}>{activities.length}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                aria-current={tab === "papers" ? "page" : undefined}
+                aria-label="Essay and KTI"
+                title="Essay & KTI"
+                className={`${s.navItem} ${tab === "papers" ? s.navItemActive : ""}`}
+                onClick={() => selectTab("papers")}
+              >
+                <BookOpen size={18} />
+                {!collapsed && (
+                  <>
+                    <span>Essay &amp; KTI</span>
+                    <span className={s.navCount}>{papers.length}</span>
                   </>
                 )}
               </button>
@@ -1263,6 +1382,198 @@ export function AdminDashboard({
               <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
                 <button type="submit" className={s.btnPrimary} disabled={savingProfile}>
                   {savingProfile ? "Saving..." : "Save profile changes"}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* ESSAY & KTI TAB */}
+        {tab === "papers" && (
+          <section aria-labelledby="tab-papers">
+            <div className={s.pageHeader}>
+              <div>
+                <h1 id="tab-papers" className={s.pageTitle}>
+                  Essay &amp; KTI (Cover Only)
+                </h1>
+                <p className={s.pageLead}>
+                  Displays only the Page 1 cover image and summary on your live portfolio so full manuscripts remain private.
+                </p>
+              </div>
+            </div>
+
+            {papers.length > 0 && (
+              <div className={s.certGrid}>
+                {papers.map((paper) => (
+                  <article key={paper.id} className={s.certCard}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={paper.cover.src}
+                      alt={paper.title}
+                      className={s.certImg}
+                      style={{ aspectRatio: "3 / 4", objectFit: "cover", objectPosition: "top" }}
+                    />
+                    <div className={s.certBody}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                        <span className={`${s.statusTag} ${paper.published ? s.statusPub : s.statusDraft}`}>
+                          {paper.category}
+                        </span>
+                        {!paper.published && <span className={`${s.statusTag} ${s.statusDraft}`}>Hidden</span>}
+                      </div>
+                      <strong style={{ fontSize: 15, lineHeight: 1.35 }}>{paper.title}</strong>
+                      <span style={{ fontSize: 13, color: "#b4adc9" }}>
+                        {paper.event} · {paper.year}
+                      </span>
+                      <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className={s.btnSecondary}
+                          onClick={() => void handleTogglePaperPublished(paper)}
+                        >
+                          {paper.published ? "Hide" : "Publish"}
+                        </button>
+                        <button
+                          type="button"
+                          className={s.btnDanger}
+                          onClick={() => void handleDeletePaper(paper.id)}
+                        >
+                          <Trash2 size={14} />
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            <form className={s.sectionBlock} onSubmit={handleAddPaper}>
+              <h2 className={s.sectionTitle}>Add Essay or KTI cover</h2>
+              <p className={s.sectionDesc}>Upload only the Page 1 cover image (PNG/JPG/WebP). Full PDFs are never published.</p>
+
+              <div className={s.formGrid}>
+                <div className={`${s.field} ${s.fieldFull}`}>
+                  <label htmlFor="paper-title" className={s.label}>
+                    Title
+                  </label>
+                  <input
+                    id="paper-title"
+                    required
+                    value={paperTitle}
+                    onChange={(e) => setPaperTitle(e.target.value)}
+                    placeholder="e.g. ProdSens: Smart Factory OEE Monitoring System"
+                    className={s.input}
+                  />
+                </div>
+                <div className={s.field}>
+                  <label htmlFor="paper-cat" className={s.label}>
+                    Type
+                  </label>
+                  <select
+                    id="paper-cat"
+                    value={paperCategory}
+                    onChange={(e) => setPaperCategory(e.target.value as PaperCategory)}
+                    className={s.input}
+                  >
+                    {PAPER_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className={s.field}>
+                  <label htmlFor="paper-year" className={s.label}>
+                    Year
+                  </label>
+                  <input
+                    id="paper-year"
+                    required
+                    value={paperYear}
+                    onChange={(e) => setPaperYear(e.target.value)}
+                    placeholder="2026"
+                    className={s.input}
+                  />
+                </div>
+                <div className={`${s.field} ${s.fieldFull}`}>
+                  <label htmlFor="paper-event" className={s.label}>
+                    Competition / Event / Forum
+                  </label>
+                  <input
+                    id="paper-event"
+                    required
+                    value={paperEvent}
+                    onChange={(e) => setPaperEvent(e.target.value)}
+                    placeholder="e.g. National Paper Competition 2026 · HMTI UPS Tegal"
+                    className={s.input}
+                  />
+                </div>
+                <div className={s.field}>
+                  <label htmlFor="paper-badge" className={s.label}>
+                    Highlight badge (optional)
+                  </label>
+                  <input
+                    id="paper-badge"
+                    value={paperBadge}
+                    onChange={(e) => setPaperBadge(e.target.value)}
+                    placeholder="e.g. Juara 1 Nasional"
+                    className={s.input}
+                  />
+                </div>
+                <div className={s.field}>
+                  <label htmlFor="paper-authors" className={s.label}>
+                    Author / Team
+                  </label>
+                  <input
+                    id="paper-authors"
+                    value={paperAuthors}
+                    onChange={(e) => setPaperAuthors(e.target.value)}
+                    className={s.input}
+                  />
+                </div>
+                <div className={`${s.field} ${s.fieldFull}`}>
+                  <label htmlFor="paper-summary" className={s.label}>
+                    Short overview (1-2 sentences)
+                  </label>
+                  <textarea
+                    id="paper-summary"
+                    rows={3}
+                    value={paperSummary}
+                    onChange={(e) => setPaperSummary(e.target.value)}
+                    placeholder="Brief non-sensitive abstract shown alongside the cover."
+                    className={s.textarea}
+                  />
+                </div>
+              </div>
+
+              <div className={s.dropZone} style={{ marginTop: 16 }}>
+                <div>
+                  <strong style={{ display: "block", fontSize: 14 }}>
+                    {paperCover ? "Cover image attached (Page 1 only)" : "Upload Page 1 cover image (required)"}
+                  </strong>
+                  <span className={s.hint}>
+                    {paperCover ? paperCover.src : "Auto-compressed to crisp WebP for fast page loads."}
+                  </span>
+                </div>
+                <label className={s.btnSecondary} style={{ cursor: uploadingPaperCover ? "wait" : "pointer" }}>
+                  <Upload size={15} />
+                  {uploadingPaperCover ? "Uploading..." : paperCover ? "Replace cover" : "Upload cover"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={uploadingPaperCover}
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      void handlePaperCoverUpload(e.target.files?.[0]);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
+                <button type="submit" className={s.btnPrimary} disabled={savingPaper || uploadingPaperCover}>
+                  {savingPaper ? "Saving..." : "Add Essay / KTI cover"}
                 </button>
               </div>
             </form>
