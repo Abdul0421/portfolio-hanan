@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { getStore } from "@netlify/blobs";
+import { get as getVercelBlob, put as putVercelBlob } from "@vercel/blob";
 import { initialPortfolioState } from "./seed";
 import type {
   ActivityPost,
@@ -42,6 +43,12 @@ export function hasNetlifyBlobsRuntime(): boolean {
   const ctx = decodeBlobsContext();
   return Boolean(ctx && ctx.siteID && ctx.token);
 }
+
+export function hasVercelBlobRuntime(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+
+const VERCEL_STATE_PATH = `cms/${STATE_KEY}.json`;
 
 /**
  * Custom fetch passed to @netlify/blobs so Next.js 16's patched global fetch
@@ -121,10 +128,31 @@ function readLocalState(): PortfolioState {
   return cloneSeed();
 }
 
-let memCache: { state: PortfolioState; expiresAt: number; source: "blobs" | "local" | "seed" } | null = null;
-let inFlightRead: Promise<{ state: PortfolioState; source: "blobs" | "local" | "seed" }> | null = null;
+type StoreSource = "vercel-blob" | "blobs" | "local" | "seed";
 
-async function loadStateUncached(): Promise<{ state: PortfolioState; source: "blobs" | "local" | "seed" }> {
+let memCache: { state: PortfolioState; expiresAt: number; source: StoreSource } | null = null;
+let inFlightRead: Promise<{ state: PortfolioState; source: StoreSource }> | null = null;
+
+async function loadStateUncached(): Promise<{ state: PortfolioState; source: StoreSource }> {
+  if (hasVercelBlobRuntime()) {
+    try {
+      const res = await withTimeout(
+        getVercelBlob(VERCEL_STATE_PATH, { access: "private", useCache: false }),
+        5000,
+        "vercelBlob.get",
+      );
+      if (res && res.statusCode === 200) {
+        const data = (await new Response(res.stream).json()) as Partial<PortfolioState>;
+        if (data && typeof data === "object") {
+          return { state: mergeWithDefaults(data), source: "vercel-blob" };
+        }
+      }
+      return { state: cloneSeed(), source: "seed" };
+    } catch (err) {
+      console.warn("[store] Vercel Blob read fallback to seed:", err instanceof Error ? err.message : err);
+      return { state: cloneSeed(), source: "seed" };
+    }
+  }
   if (hasNetlifyBlobsRuntime()) {
     try {
       const store = openBlobsStore();
@@ -153,7 +181,8 @@ async function loadStateUncached(): Promise<{ state: PortfolioState; source: "bl
 
 export async function getPortfolioStateWithMeta(): Promise<{
   state: PortfolioState;
-  source: "blobs" | "local" | "seed";
+  source: StoreSource;
+  vercelBlob: boolean;
   blobsContext: boolean;
   hasEdgeUrl: boolean;
   hasUncachedEdgeUrl: boolean;
@@ -163,6 +192,7 @@ export async function getPortfolioStateWithMeta(): Promise<{
     return {
       state: structuredClone(memCache.state),
       source: memCache.source,
+      vercelBlob: hasVercelBlobRuntime(),
       blobsContext: hasNetlifyBlobsRuntime(),
       hasEdgeUrl: Boolean(ctx?.edgeURL),
       hasUncachedEdgeUrl: Boolean(ctx?.uncachedEdgeURL),
@@ -178,6 +208,7 @@ export async function getPortfolioStateWithMeta(): Promise<{
   return {
     state: structuredClone(loaded.state),
     source: loaded.source,
+    vercelBlob: hasVercelBlobRuntime(),
     blobsContext: hasNetlifyBlobsRuntime(),
     hasEdgeUrl: Boolean(ctx?.edgeURL),
     hasUncachedEdgeUrl: Boolean(ctx?.uncachedEdgeURL),
@@ -190,11 +221,30 @@ export async function getPortfolioState(): Promise<PortfolioState> {
 }
 
 export async function savePortfolioState(state: PortfolioState): Promise<void> {
+  const activeSource: StoreSource = hasVercelBlobRuntime()
+    ? "vercel-blob"
+    : hasNetlifyBlobsRuntime()
+      ? "blobs"
+      : "local";
   memCache = {
     state: structuredClone(state),
-    source: hasNetlifyBlobsRuntime() ? "blobs" : "local",
+    source: activeSource,
     expiresAt: Date.now() + 8000,
   };
+
+  if (hasVercelBlobRuntime()) {
+    await withTimeout(
+      putVercelBlob(VERCEL_STATE_PATH, JSON.stringify(state), {
+        access: "private",
+        allowOverwrite: true,
+        addRandomSuffix: false,
+        contentType: "application/json",
+      }),
+      8000,
+      "vercelBlob.put",
+    );
+    return;
+  }
 
   if (hasNetlifyBlobsRuntime()) {
     const store = openBlobsStore();
@@ -216,6 +266,19 @@ export async function saveUploadedBinary(
   buffer: Buffer,
   contentType: string,
 ): Promise<string> {
+  if (hasVercelBlobRuntime()) {
+    await withTimeout(
+      putVercelBlob(`uploads/${filename}`, buffer, {
+        access: "private",
+        allowOverwrite: true,
+        addRandomSuffix: false,
+        contentType,
+      }),
+      15000,
+      "vercelBlob.putBinary",
+    );
+    return `/api/media/${filename}`;
+  }
   if (hasNetlifyBlobsRuntime()) {
     const store = openBlobsStore();
     const key = `uploads/${filename}`;
@@ -237,6 +300,20 @@ export async function saveUploadedBinary(
 
 export async function readUploadedBinary(filename: string): Promise<{ data: ArrayBuffer; contentType: string } | null> {
   const safeName = path.basename(filename);
+  if (hasVercelBlobRuntime()) {
+    try {
+      const res = await withTimeout(
+        getVercelBlob(`uploads/${safeName}`, { access: "private" }),
+        8000,
+        "vercelBlob.getBinary",
+      );
+      if (!res || res.statusCode !== 200) return null;
+      const data = await new Response(res.stream).arrayBuffer();
+      return { data, contentType: res.blob.contentType || "application/octet-stream" };
+    } catch {
+      return null;
+    }
+  }
   if (hasNetlifyBlobsRuntime()) {
     try {
       const store = openBlobsStore();

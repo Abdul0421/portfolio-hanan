@@ -9,10 +9,11 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     source: info.source,
+    vercelBlob: info.vercelBlob,
     blobsContext: info.blobsContext,
-    hasEdgeUrl: info.hasEdgeUrl,
-    hasUncachedEdgeUrl: info.hasUncachedEdgeUrl,
     projectCount: info.state.projects.length,
+    galleryCount: info.state.gallery.length,
+    activityCount: info.state.activities.length,
     ms: Date.now() - t0,
   });
 }

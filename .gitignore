@@ -8,8 +8,9 @@
 /out/
 /build
 
-# Netlify
+# Netlify & Vercel
 /.netlify/
+/.vercel/
 
 # Environment
 .env
