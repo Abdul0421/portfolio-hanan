@@ -161,6 +161,7 @@ export type PortfolioState = {
   activities: ActivityPost[];
   certificates: Certificate[];
   messages: MessageItem[];
+  appliedSeeds?: string[];
 };
 
 export const lookOf = ({ look }: Pick<Project, "look">) =>

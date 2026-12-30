@@ -745,6 +745,15 @@ export const initialPortfolioState: PortfolioState = {
       link: "https://www.linkedin.com/feed/update/urn:li:activity:7543771090926452736/",
       order: 1,
     },
+    {
+      id: "cert-cie-usahid-2026",
+      title: "Finalist, National Scientific Paper Competition (Creative Industrial Engineering 2026)",
+      from: "HMPTI Fakultas Teknik, Universitas Sahid (USAHID) Jakarta · TI 24 Team",
+      when: "November 2026",
+      image: { src: "/certificates/cie-usahid-2026.webp", width: 1024, height: 715 },
+      order: 2,
+    },
   ],
   messages: [],
+  appliedSeeds: ["cert-cie-usahid-2026"],
 };

@@ -112,7 +112,24 @@ function mergeWithDefaults(parsed: Partial<PortfolioState>): PortfolioState {
     activities: Array.isArray(parsed.activities) ? parsed.activities : seed.activities,
     certificates: Array.isArray(parsed.certificates) ? parsed.certificates : seed.certificates,
     messages: Array.isArray(parsed.messages) ? parsed.messages : seed.messages,
+    appliedSeeds: Array.isArray(parsed.appliedSeeds) ? parsed.appliedSeeds : [],
   };
+}
+
+/** One-time idempotent seed additions that never resurrect items deleted later in Admin Studio. */
+function applyOneTimeMigrations(state: PortfolioState): { state: PortfolioState; changed: boolean } {
+  const applied = new Set(state.appliedSeeds ?? []);
+  let changed = false;
+  if (!applied.has("cert-cie-usahid-2026")) {
+    const seedCert = initialPortfolioState.certificates.find((c) => c.id === "cert-cie-usahid-2026");
+    if (seedCert && !state.certificates.some((c) => c.id === seedCert.id)) {
+      state.certificates = [...state.certificates, structuredClone(seedCert)];
+    }
+    applied.add("cert-cie-usahid-2026");
+    state.appliedSeeds = [...applied];
+    changed = true;
+  }
+  return { state, changed };
 }
 
 function readLocalState(): PortfolioState {
@@ -144,7 +161,9 @@ async function loadStateUncached(): Promise<{ state: PortfolioState; source: Sto
       if (res && res.statusCode === 200) {
         const data = (await new Response(res.stream).json()) as Partial<PortfolioState>;
         if (data && typeof data === "object") {
-          return { state: mergeWithDefaults(data), source: "vercel-blob" };
+          const { state: migrated, changed } = applyOneTimeMigrations(mergeWithDefaults(data));
+          if (changed) await savePortfolioState(migrated).catch(() => undefined);
+          return { state: migrated, source: "vercel-blob" };
         }
       }
       return { state: cloneSeed(), source: "seed" };
@@ -158,7 +177,9 @@ async function loadStateUncached(): Promise<{ state: PortfolioState; source: Sto
       const store = openBlobsStore();
       const data = await withTimeout(store.get(STATE_KEY, { type: "json" }), 5000, "blobs.get");
       if (data && typeof data === "object") {
-        return { state: mergeWithDefaults(data as Partial<PortfolioState>), source: "blobs" };
+        const { state: migrated, changed } = applyOneTimeMigrations(mergeWithDefaults(data as Partial<PortfolioState>));
+        if (changed) await savePortfolioState(migrated).catch(() => undefined);
+        return { state: migrated, source: "blobs" };
       }
       // Carry forward custom admin credentials & messages if state-v2 existed
       const prev = await withTimeout(store.get(PREV_STATE_KEY, { type: "json" }), 3500, "blobs.get-prev").catch(() => null);

@@ -12,7 +12,7 @@ export const nav = [
 export const facts = [
   { label: "Studied", value: "Industrial Engineering, Telkom University Purwokerto (GPA 3.65)" },
   { label: "Internships", value: "PT Sinar Tambang Arthalestari (Safety) & PT KAI Daop 5 (Maintenance)" },
-  { label: "Recognition", value: "1st Place, Industrial National Paper Competition (INPC) 2026" },
+  { label: "Recognition", value: "1st Place INPC 2026 & National Finalist CIE USAHID 2026" },
 ] as const;
 
 export type SkillGroup = {
@@ -86,6 +86,7 @@ export const journeySheets = [
       "Head of Media & Information, HMTI Telkom University Purwokerto (2026/2027; previously Staff 2025/2026).",
       "Technical Support Staff, Satria Muda Telkom University (2026), handling OBS Studio live streaming and production.",
       "1st Place, Industrial National Paper Competition (INPC) 2026 with ProdSens.",
+      "National Finalist, Creative Industrial Engineering (CIE) Scientific Paper Competition 2026 at Universitas Sahid Jakarta (TI 24 Team).",
     ],
   },
   {
