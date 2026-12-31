@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Abdul Rasyid Fadhilah Hanan — Personal Portfolio & Studio CMS
 
-## Getting Started
+Website portofolio pribadi dan **Admin Studio CMS** milik **Abdul Rasyid Fadhilah Hanan** (Mahasiswa Teknik Industri & AI/Full-Stack Developer), dibangun dengan **Next.js 16**, **React 19**, **TypeScript**, dan **GSAP**.
 
-First, run the development server:
+## Fitur Utama
 
-```bash
+- **Showcase Proyek, Karya Tulis & Sertifikasi**: Menampilkan proyek rekayasa perangkat lunak, AI/Computer Vision, sistem K3, esai/KTI, sertifikat kompetisi nasional, dan galeri aktivitas.
+- **Animasi Interaktif**: Transisi halus dan animasi berbasis GSAP (@gsap/react).
+- **Admin Studio CMS Terintegrasi**: Pengelolaan konten dinamis (proyek, kertas karya/KTI, sertifikat, keahlian, galeri) dengan autentikasi JWT (jose + cryptjs) dan penyimpanan media berbasis Vercel Blob / Netlify Blobs.
+- **Siap Digunakan Ulang sebagai Template**: Struktur modular (pp/, components/, data/, lib/) sehingga mudah diadaptasi oleh mahasiswa maupun pengembang lain sebagai template portofolio open-source.
+
+## Teknologi
+
+- Next.js 16 (App Router) & React 19
+- TypeScript
+- GSAP (gsap, @gsap/react) & Lucide React
+- Vercel Blob / Netlify Blobs, jose, cryptjs
+
+## Menjalankan Secara Lokal
+
+`ash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000) di peramban Anda.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Build produksi & pengecekan tipe:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`ash
+npm run typecheck
+npm run lint
+npm run build
+`
 
-## Learn More
+## Lisensi
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Proyek ini dirilis di bawah lisensi [MIT](LICENSE).
